@@ -12,7 +12,7 @@ import { disposableHost, extensionPath, piCli } from "../fixtures/host.ts";
 const extension = extensionPath("session-delete");
 type Event = {
   type: string; id?: string; method?: string; success?: boolean; message?: string; error?: string;
-  data?: { sessionFile?: string };
+  data?: { sessionFile?: string; sessionName?: string };
 };
 
 for (const mode of ["success", "decline", "switch-cancel", "trash-failure", "unavailable", "unsaved", "arguments"]) {
@@ -28,6 +28,7 @@ for (const mode of ["success", "decline", "switch-cancel", "trash-failure", "una
         usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
           cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
       });
+      manager.appendSessionInfo("Named session");
       const file = manager.getSessionFile()!;
       let original = await readFile(file, "utf8");
       const lifecycle = join(f.root, "lifecycle.ts");
@@ -86,6 +87,7 @@ export default function(pi) {
       const moved = (await f.calls("trash")).filter((args) => args[0] === "trash");
       if (mode === "success") {
         assert.notEqual(after, before);
+        assert.equal(events.find((event) => event.id === "after")?.data?.sessionName, "Named session");
         assert(!existsSync(file));
         assert.equal(await readFile(join(f.logDir, "trash", basename(file)), "utf8"), original);
         assert.deepEqual(moved, [["trash", "--", file]]);
