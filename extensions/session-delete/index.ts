@@ -35,7 +35,10 @@ export default function sessionDelete(pi: ExtensionAPI): void {
         ctx.ui.notify("The current session changed or became busy. Nothing was deleted; retry when idle.", "warning");
         return;
       }
+      // The fresh session is the same working context, so it keeps the name (and with it the terminal/Herdr title).
+      const name = ctx.sessionManager.getSessionName();
       const result = await ctx.newSession({
+        setup: async (sessionManager) => { if (name) sessionManager.appendSessionInfo(name); },
         // Replacement invalidates the old extension context: use only this fresh one.
         withSession: async (fresh) => {
           try {
