@@ -59,3 +59,18 @@ PROPOSED_REVIEW_ACTION=PASS
 
 REVIEW_ACTION=PASS
 CONSENSUS_STATUS=APPROVED
+
+## Wave 2 Review Sequence
+
+WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=bdb7e71
+
+## Round 1 - Implementation Assignments
+
+- Wave 2; final gate reserved: 2.7.
+- A1: tasks 2.1, 2.2, 2.3, 2.4, 2.6; owner worker (focus default); files: extensions/image-carousel/{query,prefs,view,layout,index}.ts, test/image-carousel/*, README.md Image Carousel section.
+- A2: task 2.5; owner Orchestrator (o-design), after A1.
+
+### Assignment results (wave 2, round 1)
+
+- A1 (tasks 2.1-2.4, 2.6, worker): the first worker was cut off by a host restart; a second worker reviewed and finished its edits. query.ts, prefs.ts, view.ts, result.ts, section-aware grid rows, tool wiring, README view rules, tests (view, result, README config). Headless `pi -p` with a temporary preferences file returned 3 of 5 images and the three-part applied view with `colour:red` ignored. Caveat: the tool description's preference summary refreshes only on `/reload`. Commit eb9a8fc.
+- A2 (task 2.5): code by worker (prompts.ts, viewedit.ts, headings and markers in layouts.ts, `/` and `S` in keys.ts, result.view from the user's keys), orchestrator check. 64/64 tests pass; tsc shows only the known whimsical-activity error. Commit c82570f. Orchestrator check in a hidden 120x40 terminal over the 109 `.playwright-mcp` images with `group:prefix`: section headings render (`── ave-maria · 1 ──`), `/batch1` narrowed the grid, `S` then `f` wrote a folder rule (query `group:prefix batch1`, grid 3x2) to a temporary XDG config, Escape closed. NOT checked on a real Kitty screen (the user was using the Herdr window); picture placement with headings moves to the final integration check. Observation: with `group:prefix` on this folder most sections hold one image, so a 3x2 grid shows about 2 images per page (38 pages).
