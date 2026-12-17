@@ -2,26 +2,31 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { Carousel, type CarouselResult } from "./carousel.ts";
 import { collectImages } from "./images.ts";
+import { LAYOUTS } from "./layout.ts";
 
 /**
  * `image_carousel` tool: the agent chooses it when several images should be shown to the user
- * one after another (a folder of screenshots, design variants, before/after shots). The user
- * pages through them in the chat area; the tool returns which image they stopped on.
+ * (a folder of screenshots, design variants, before/after shots), and picks the layout that
+ * suits them: spotlight, filmstrip, sidebar or an equal-tile grid. The user can switch layouts
+ * while looking; the tool returns the image and layout they ended on.
  */
 export default function imageCarousel(pi: ExtensionAPI): void {
   pi.registerTool({
     name: "image_carousel",
     label: "Image carousel",
     description:
-      "Show the user several images as a carousel in the terminal: previous/next with the arrow keys, filename and position, and a dot bar. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). Blocks until the user closes it, then reports the last image they viewed.",
-    promptSnippet: "Show several images to the user as a navigable carousel",
+      "Show the user several images in the terminal, in one of four layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails) or `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted). The user moves with the arrow keys and can switch layout with 1-4 or Tab. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). Blocks until the user closes it, then reports the image and layout they ended on.",
+    promptSnippet: "Show several images to the user as a carousel or grid (spotlight, filmstrip, sidebar, grid layouts)",
     promptGuidelines: [
-      "Use image_carousel when the user should look through three or more images (a folder of screenshots, design variants, generated results) and compare or pick among them.",
-      "Do not use image_carousel for a single image, or when you need to look at the image yourself: read the file instead.",
+      "Use image_carousel when the user should look through three or more images (a folder of screenshots, design variants, generated results) and compare or pick among them. For one image, or when you need to look at an image yourself, read the file instead.",
+      "Choose image_carousel's layout: `grid` to compare many images side by side, `filmstrip` or `sidebar` to inspect one image while keeping the others in view, `spotlight` for large images seen one at a time. Use the layout and grid size (`columns`, `rows`) the user asks for.",
     ],
     parameters: Type.Object({
       folder: Type.Optional(Type.String({ description: "Folder of images to show; default: the working directory" })),
       images: Type.Optional(Type.Array(Type.String(), { description: "Image file paths, shown in this order" })),
+      layout: Type.Optional(Type.Union(LAYOUTS.map((l) => Type.Literal(l)), { description: "Starting layout; default spotlight" })),
+      columns: Type.Optional(Type.Integer({ minimum: 1, maximum: 12, description: "Grid layout: tiles per row" })),
+      rows: Type.Optional(Type.Integer({ minimum: 1, maximum: 12, description: "Grid layout: rows of tiles per page" })),
     }),
     executionMode: "sequential",
 
@@ -36,10 +41,21 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       if (ctx.mode !== "tui") {
         return { content: [{ type: "text", text: `Interactive display is not available here. ${paths.length} images:\n${paths.join("\n")}` }], details: { paths } };
       }
-      const result = await ctx.ui.custom<CarouselResult>((tui, theme, _kb, done) => new Carousel(paths, theme, () => tui.requestRender(), done));
+      const result = await ctx.ui.custom<CarouselResult>(
+        (tui, theme, _kb, done) =>
+          new Carousel(paths, theme, () => (tui as { terminal?: { rows?: number } }).terminal?.rows ?? 40, () => tui.requestRender(), done, {
+            layout: params.layout,
+            grid: { columns: params.columns, rows: params.rows },
+          }),
+      );
       return {
-        content: [{ type: "text", text: `Showed ${paths.length} images; the user closed the carousel on ${paths[result.index]} (${result.index + 1} of ${paths.length}).` }],
-        details: { paths, lastIndex: result.index },
+        content: [
+          {
+            type: "text",
+            text: `Showed ${paths.length} images; the user closed the carousel in the ${result.layout} layout on ${paths[result.index]} (${result.index + 1} of ${paths.length}).`,
+          },
+        ],
+        details: { paths, lastIndex: result.index, layout: result.layout },
       };
     },
   });

@@ -46,7 +46,14 @@ Source: [extensions/session-title](extensions/session-title).
 
 #### Image Carousel
 
-Adds an `image_carousel` tool the agent can choose when you should look through several images (a folder of screenshots, design variants, generated results). The agent passes `images` (file paths, in order) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). You page through them in the chat area with Left/Right (or `h`/`l`), Home/End, and close with Esc, `q` or Enter; it shows the filename, `n / total` and a dot bar, and the agent is told which image you stopped on. For a single image the agent should just read the file, as before. It needs an interactive session; elsewhere it returns the list of paths. Not loaded by default: add `-e extensions/image-carousel/index.ts` or list it in the package's `pi.extensions`.
+Adds an `image_carousel` tool the agent can choose when you should look through several images (a folder of screenshots, design variants, generated results). The agent passes `images` (file paths, in order) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory), and picks a layout, as in a video call:
+
+- `spotlight`: one large image at a time, with a dot bar;
+- `filmstrip`: a large image above a row of thumbnails;
+- `sidebar`: a large image beside a column of thumbnails;
+- `grid`: equal tiles, `columns` × `rows` per page (automatic when omitted: 4 → 2×2, 6 → 3×2, 9 → 3×3, up to 4×3).
+
+Ask the agent for a layout or grid size ("show them as a 3×2 grid") and it passes it on. While looking, switch with `1`-`4` or Tab, move with the arrow keys (also `h`/`j`/`k`/`l`), page the grid with PgUp/PgDn, press Enter on a tile to spotlight it, change the grid size with `+`/`-`, and close with Esc or `q`. The agent is told which image and layout you ended on. Showing several images at once needs a terminal with the Kitty graphics protocol (Ghostty, Kitty, WezTerm, Herdr); elsewhere thumbnails and tiles show file names. It needs an interactive session; elsewhere it returns the list of paths. Not loaded by default: add `-e extensions/image-carousel/index.ts` or list it in the package's `pi.extensions`.
 
 Source: [extensions/image-carousel](extensions/image-carousel).
 
