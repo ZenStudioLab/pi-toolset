@@ -44,6 +44,12 @@ Source: [extensions/tool-block-borders](extensions/tool-block-borders). Design: 
 
 Source: [extensions/session-title](extensions/session-title).
 
+#### Image Carousel
+
+Adds an `image_carousel` tool the agent can choose when you should look through several images (a folder of screenshots, design variants, generated results). The agent passes `images` (file paths, in order) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). You page through them in the chat area with Left/Right (or `h`/`l`), Home/End, and close with Esc, `q` or Enter; it shows the filename, `n / total` and a dot bar, and the agent is told which image you stopped on. For a single image the agent should just read the file, as before. It needs an interactive session; elsewhere it returns the list of paths. Not loaded by default: add `-e extensions/image-carousel/index.ts` or list it in the package's `pi.extensions`.
+
+Source: [extensions/image-carousel](extensions/image-carousel).
+
 #### Session Delete
 
 `/delete-session` asks for confirmation, opens a fresh session, then moves the old transcript to the system trash. It never deletes permanently, refuses to run while a response is in progress, and checks that the file still belongs to the session you selected before touching it. It needs the `gio` command (from GLib) to reach the system trash, and an interactive session or an RPC client that supports confirmation dialogs.
