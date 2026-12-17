@@ -55,7 +55,7 @@ Adds an `image_carousel` tool the agent can choose when you should look through 
 
 Ask the agent for a layout or grid size ("show them as a 3×2 grid") and it passes it on. While looking, switch with `1`-`4` or Tab, move with the arrow keys (also `h`/`j`/`k`/`l`), page the grid with PgUp/PgDn, press Enter on a tile to spotlight it, change the grid size with `+`/`-`, and close with Esc or `q`. The agent is told which image and layout you ended on. Showing several images at once needs a terminal with the Kitty graphics protocol (Ghostty, Kitty, WezTerm, Herdr); elsewhere thumbnails and tiles show file names. It needs an interactive session; elsewhere it returns the list of paths. Not loaded by default: add `-e extensions/image-carousel/index.ts` or list it in the package's `pi.extensions`.
 
-Source: [extensions/image-carousel](extensions/image-carousel).
+Source: [extensions/image-carousel](extensions/image-carousel). Design: [ADR-0011](docs/adr/0011-image-carousel-view-rules-and-placements.md) and the OpenSpec change `expand-image-carousel`.
 
 #### Session Delete
 
