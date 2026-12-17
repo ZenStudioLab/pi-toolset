@@ -2,13 +2,15 @@ import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { fit, hjoin, textBlock, vjoin, type Block } from "./canvas.ts";
-import { MIN_TILE_HEIGHT, MIN_TILE_WIDTH, pageStart, windowStart, type GridShape } from "./layout.ts";
+import { gridPage, gridRows, MIN_TILE_HEIGHT, MIN_TILE_WIDTH, windowStart, type GridShape } from "./layout.ts";
 import { centered, pictureBlock, type PictureCache } from "./picture.ts";
 
 /** What the renderers need to know: the images, the selection and how pictures are drawn. */
 export interface LayoutView {
   paths: string[];
   index: number;
+  /** First image index of each section; empty when the view has no sections. */
+  sectionStarts: number[];
   theme: Theme;
   /** Several images on screen at once need the Kitty graphics protocol. */
   kitty: boolean;
@@ -42,20 +44,19 @@ export function sidebar(view: LayoutView, width: number, height: number): Block 
   return hjoin([pictureBlock(view.pictures, view.theme, view.index, width - sideW - 1, height), textBlock(1, [], height), column]);
 }
 
-/** Equal tiles, `shape.columns × shape.rows` per page; the page holds the selection. */
+/**
+ * Equal tiles, `shape.columns` per row and `shape.rows` rows per page; the page holds the
+ * selection. Each section starts on a new row.
+ */
 export function grid(view: LayoutView, width: number, height: number, shape: GridShape): Block {
   const { columns, rows } = shape;
-  const start = pageStart(view.index, columns * rows);
+  const page = gridPage(gridRows(view.paths.length, columns, view.sectionStarts), view.index, rows).rows;
   const tileW = Math.floor(width / columns);
   const tileH = Math.floor(height / rows);
   const lines: Block[] = [];
   for (let r = 0; r < rows; r++) {
-    const row: Block[] = [];
-    for (let c = 0; c < columns; c++) {
-      const i = start + r * columns + c;
-      row.push(i < view.paths.length ? tile(view, i, tileW, tileH) : textBlock(tileW, [], tileH));
-    }
-    lines.push(hjoin(row));
+    const row = page[r];
+    lines.push(hjoin(Array.from({ length: columns }, (_, c) => (row && c < row.length ? tile(view, row.start + c, tileW, tileH) : textBlock(tileW, [], tileH)))));
   }
   return vjoin(lines);
 }

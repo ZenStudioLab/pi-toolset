@@ -55,6 +55,33 @@ Adds an `image_carousel` tool the agent can choose when you should look through 
 
 Ask the agent for a layout or grid size ("show them as a 3×2 grid") and it passes it on. While looking, switch with `1`-`4` or Tab, move with the arrow keys (also `h`/`j`/`k`/`l`), page the grid with PgUp/PgDn, press Enter on a tile to spotlight it, change the grid size with `+`/`-`, and close with Esc or `q`. The agent is told which image and layout you ended on. Showing several images at once needs a terminal with the Kitty graphics protocol (Ghostty, Kitty, WezTerm, Herdr); elsewhere thumbnails and tiles show file names. It needs an interactive session; elsewhere it returns the list of paths. Not loaded by default: add `-e extensions/image-carousel/index.ts` or list it in the package's `pi.extensions`.
 
+**View rules.** The agent can pass a `query` that narrows, orders and groups the images, and you can keep standing preferences. A query is space-separated terms, matched without regard to case:
+
+| Term | Meaning |
+| --- | --- |
+| `name:<text>` or a plain word | keep file names containing the text |
+| `-name:<text>` or `-<word>` | drop file names containing the text |
+| `after:<age or date>`, `before:<age or date>` | by date modified; ages are `<n>m`, `<n>h`, `<n>d` back from now, dates are `YYYY-MM-DD` |
+| `sort:name`, `sort:newest`, `sort:oldest`, `sort:size` | order (name order compares numbers as numbers) |
+| `group:prefix`, `group:day`, `group:folder`, `group:caption`, `group:none` | sections |
+| `picked`, `rejected`, `selected`, `stars>=<n>`, `stars=<n>` | by marks set in the carousel |
+
+Several keep terms must all match, and a later `sort:` or `group:` replaces an earlier one. Unknown terms are ignored and reported in the tool result, so the agent can tell you. `group:prefix` puts `fix56d-de-top.png` and `fix56d-de-bottom.png` in one `fix56d-de` section (the file name without extension and without its last `-` or `_` part); in the grid each section starts on a new row.
+
+Preferences are read each time a carousel opens from `$XDG_CONFIG_HOME/pi-image-carousel/config.json` (`~/.config/pi-image-carousel/config.json` when `XDG_CONFIG_HOME` is unset). A rule's `pattern` is a glob matched against the shown folder's absolute path (`~` is your home folder; for an `images` list the shown folder is the images' deepest common parent). Of the matching rules the longest pattern applies, on top of `default`:
+
+```json
+{
+  "default": { "query": "sort:name" },
+  "folders": [
+    { "pattern": "**/.playwright-mcp", "query": "sort:newest group:prefix", "layout": "grid", "columns": 3, "rows": 2 },
+    { "pattern": "~/Pictures/**", "layout": "filmstrip" }
+  ]
+}
+```
+
+A missing file means no preferences; a file that is not valid is ignored with a one-line notice in the tool result. Override order, each step replacing only what it names: built-in defaults, then preferences (`default` plus the best folder rule), then the agent's `query`, `layout`, `columns` and `rows` for that call, then your keys while looking. Filter terms from preferences and from the agent both apply. The tool description tells the agent which preferences were in effect when the session loaded, and every result states the applied view in three parts (preferences, agent, your keys) with the final query, so the agent can explain a missing image.
+
 Source: [extensions/image-carousel](extensions/image-carousel). Design: [ADR-0011](docs/adr/0011-image-carousel-view-rules-and-placements.md) and the OpenSpec change `expand-image-carousel`.
 
 #### Session Delete

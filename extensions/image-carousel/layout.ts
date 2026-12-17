@@ -47,12 +47,49 @@ export function fitGrid(shape: GridShape, width: number, height: number): GridSh
 
 export type Direction = "left" | "right" | "up" | "down";
 
+/** One row of grid tiles: `length` images from `start`; `section` is set on the first row of a section. */
+export interface GridRow {
+  start: number;
+  length: number;
+  section?: number;
+}
+
+/**
+ * Grid rows for `count` images, `columns` per row. Each section (given by the index of its first
+ * image) starts a new row, so a row never mixes sections; with no sections the rows are plain.
+ */
+export function gridRows(count: number, columns: number, sectionStarts: number[] = []): GridRow[] {
+  const per = Math.max(1, columns);
+  const starts = sectionStarts.length ? sectionStarts : [0];
+  const rows: GridRow[] = [];
+  starts.forEach((from, s) => {
+    const to = s + 1 < starts.length ? starts[s + 1]! : count;
+    for (let i = from; i < to; i += per) rows.push({ start: i, length: Math.min(per, to - i), ...(i === from && sectionStarts.length ? { section: s } : {}) });
+  });
+  return rows;
+}
+
+/** Index of the row that holds image `index`. */
+export function rowOf(rows: GridRow[], index: number): number {
+  const at = rows.findIndex((r) => index >= r.start && index < r.start + r.length);
+  return at < 0 ? 0 : at;
+}
+
+/** The rows of the page (`rowsPerPage` rows each) that holds image `index`, and the page number and count. */
+export function gridPage(rows: GridRow[], index: number, rowsPerPage: number): { rows: GridRow[]; page: number; pages: number } {
+  const per = Math.max(1, rowsPerPage);
+  const page = Math.floor(rowOf(rows, index) / per);
+  return { rows: rows.slice(page * per, page * per + per), page, pages: Math.max(1, Math.ceil(rows.length / per)) };
+}
+
 /**
  * The image selected after one arrow press in a grid. Left/right step one image and wrap around
  * the whole list; up/down step one grid row and stop at the first and last image. Pages follow
- * the selection, so moving past a page's last tile shows the next page.
+ * the selection, so moving past a page's last tile shows the next page. With `sectionStarts`
+ * (two or more sections) up/down follow the sectioned rows and land on the nearest tile of a
+ * shorter row.
  */
-export function moveInGrid(index: number, count: number, columns: number, direction: Direction): number {
+export function moveInGrid(index: number, count: number, columns: number, direction: Direction, sectionStarts: number[] = []): number {
   if (count <= 0) return 0;
   switch (direction) {
     case "left":
@@ -60,9 +97,16 @@ export function moveInGrid(index: number, count: number, columns: number, direct
     case "right":
       return (index + 1) % count;
     case "up":
-      return index - columns >= 0 ? index - columns : index;
-    case "down":
-      return index + columns < count ? index + columns : index;
+    case "down": {
+      if (sectionStarts.length > 1) {
+        const rows = gridRows(count, columns, sectionStarts);
+        const at = rowOf(rows, index);
+        const target = rows[at + (direction === "up" ? -1 : 1)];
+        return target ? target.start + Math.min(index - rows[at]!.start, target.length - 1) : index;
+      }
+      const next = direction === "up" ? index - columns : index + columns;
+      return next >= 0 && next < count ? next : index;
+    }
   }
 }
 

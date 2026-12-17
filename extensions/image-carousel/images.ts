@@ -1,5 +1,6 @@
 import { readdirSync, statSync } from "node:fs";
 import { extname, isAbsolute, join, resolve } from "node:path";
+import type { ImageEntry } from "./query.ts";
 
 /** Formats Pi's terminal image component can show. */
 export const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -43,6 +44,18 @@ export function collectImages({ folder, images, cwd }: CollectInput): string[] {
       return s.isFile() && s.size <= MAX_IMAGE_BYTES;
     } catch {
       return false;
+    }
+  });
+}
+
+/** The files' modification time and size, for the view rules; a file that vanished gets zeros. */
+export function describeImages(paths: string[]): ImageEntry[] {
+  return paths.map((path) => {
+    try {
+      const s = statSync(path);
+      return { path, mtimeMs: s.mtimeMs, size: s.size };
+    } catch {
+      return { path, mtimeMs: 0, size: 0 };
     }
   });
 }

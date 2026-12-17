@@ -4,8 +4,9 @@ import { getCapabilities, truncateToWidth, type Component, type Focusable } from
 import { finalize, type Block } from "./canvas.ts";
 import { keyAction, type CarouselAction } from "./keys.ts";
 import { filmstrip, grid, sidebar, spotlight, type LayoutView } from "./layouts.ts";
-import { fitGrid, gridShape, MIN_TILE_HEIGHT, moveInGrid, nextLayout, windowStart, type GridShape, type Layout } from "./layout.ts";
+import { fitGrid, gridPage, gridRows, gridShape, MIN_TILE_HEIGHT, moveInGrid, nextLayout, rowOf, windowStart, type GridShape, type Layout } from "./layout.ts";
 import { PictureCache } from "./picture.ts";
+import type { ViewSettings } from "./prefs.ts";
 
 const MAX_DOTS = 60;
 
@@ -13,12 +14,16 @@ export interface CarouselOptions {
   layout?: Layout;
   /** Grid size; a missing value is chosen from the image count. */
   grid?: Partial<GridShape>;
+  /** First image index of each section of the shown list; the grid starts each on a new row. */
+  sectionStarts?: number[];
 }
 
 export interface CarouselResult {
   /** Index of the image selected when the user closed the carousel. */
   index: number;
   layout: Layout;
+  /** What the user changed with keys while looking (their query, layout, grid size), for the applied view. */
+  view?: ViewSettings;
 }
 
 /**
@@ -41,6 +46,7 @@ export class Carousel implements Component, Focusable {
   private lastWidth = 120;
 
   private readonly paths: string[];
+  private readonly sectionStarts: number[];
   private readonly theme: Theme;
   private readonly screenRows: () => number;
   private readonly requestRender: () => void;
@@ -55,6 +61,7 @@ export class Carousel implements Component, Focusable {
     options: CarouselOptions = {},
   ) {
     this.paths = paths;
+    this.sectionStarts = options.sectionStarts ?? [];
     this.theme = theme;
     this.screenRows = screenRows;
     this.requestRender = requestRender;
@@ -100,7 +107,7 @@ export class Carousel implements Component, Focusable {
   // --- pieces ------------------------------------------------------------------------------
 
   private view(): LayoutView {
-    return { paths: this.paths, index: this.index, theme: this.theme, kitty: this.kitty, pictures: this.pictures };
+    return { paths: this.paths, index: this.index, sectionStarts: this.sectionStarts, theme: this.theme, kitty: this.kitty, pictures: this.pictures };
   }
 
   private header(width: number): string {
@@ -108,8 +115,8 @@ export class Carousel implements Component, Focusable {
     const n = this.paths.length;
     let where = `${this.index + 1} / ${n}`;
     if (this.layout === "grid") {
-      const per = this.perPage();
-      where += `  page ${Math.floor(this.index / per) + 1} / ${Math.ceil(n / per)}`;
+      const { page, pages } = this.pageNow();
+      where += `  page ${page + 1} / ${pages}`;
     }
     return truncateToWidth(`${t.fg("accent", basename(this.paths[this.index]!))}  ${t.fg("muted", where)}  ${t.fg("dim", this.layout)}`, width);
   }
@@ -134,7 +141,7 @@ export class Carousel implements Component, Focusable {
     switch (action.type) {
       case "move": {
         const d = action.direction;
-        this.select(this.layout === "grid" ? moveInGrid(this.index, n, this.gridNow().columns, d) : this.index + (d === "left" || d === "up" ? -1 : 1));
+        this.select(this.layout === "grid" ? moveInGrid(this.index, n, this.gridNow().columns, d, this.sectionStarts) : this.index + (d === "left" || d === "up" ? -1 : 1));
         break;
       }
       case "first":
@@ -144,7 +151,7 @@ export class Carousel implements Component, Focusable {
         this.select(n - 1);
         break;
       case "page":
-        this.select(action.step < 0 ? Math.max(0, this.index - this.perPage()) : Math.min(n - 1, this.index + this.perPage()));
+        this.select(this.pageTarget(action.step));
         break;
       case "layout":
         this.setLayout(action.layout);
@@ -183,9 +190,21 @@ export class Carousel implements Component, Focusable {
     return fitGrid(gridShape(this.paths.length, this.gridRequest), width, height);
   }
 
-  private perPage(): number {
+  private pageNow(): { page: number; pages: number } {
     const g = this.gridNow();
-    return g.columns * g.rows;
+    return gridPage(gridRows(this.paths.length, g.columns, this.sectionStarts), this.index, g.rows);
+  }
+
+  /** The image selected after PgUp (-1) or PgDn (1): one page of tiles away, or the first tile of the neighbouring page when sections vary the rows. */
+  private pageTarget(step: number): number {
+    const g = this.gridNow();
+    if (this.sectionStarts.length < 2) {
+      const per = g.columns * g.rows;
+      return step < 0 ? Math.max(0, this.index - per) : Math.min(this.paths.length - 1, this.index + per);
+    }
+    const rows = gridRows(this.paths.length, g.columns, this.sectionStarts);
+    const target = Math.max(0, Math.min(Math.ceil(rows.length / g.rows) - 1, Math.floor(rowOf(rows, this.index) / g.rows) + Math.sign(step)));
+    return rows[target * g.rows]!.start;
   }
 
   /** Rows for the images: the screen less the header, help line and Pi's own footer. */

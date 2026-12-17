@@ -1,8 +1,14 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { Carousel, type CarouselResult } from "./carousel.ts";
-import { collectImages } from "./images.ts";
+import { collectImages, describeImages } from "./images.ts";
 import { LAYOUTS } from "./layout.ts";
+import { loadPreferences, preferencesPath, preferredView, shownFolder } from "./prefs.ts";
+import { appliedViewText, preferenceSummary, viewDetails } from "./result.ts";
+import { buildView, mergeView, NO_IMAGES_MATCH } from "./view.ts";
+
+const QUERY_HELP =
+  "`query` narrows and orders the images with space-separated terms: a word or `name:<text>` keeps names containing it, `-<word>` drops them, `after:2h` / `before:3d` / `after:2026-12-01` filter by date modified, `sort:name|newest|oldest|size`, `group:prefix|day|folder|caption|none`. The user's own preferences apply first and your `query` adds to them; unknown terms are ignored and reported in the result.";
 
 /**
  * `image_carousel` tool: the agent chooses it when several images should be shown to the user
@@ -15,7 +21,9 @@ export default function imageCarousel(pi: ExtensionAPI): void {
     name: "image_carousel",
     label: "Image carousel",
     description:
-      "Show the user several images in the terminal, in one of four layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails) or `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted). The user moves with the arrow keys and can switch layout with 1-4 or Tab. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). Blocks until the user closes it, then reports the image and layout they ended on.",
+      "Show the user several images in the terminal, in one of four layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails) or `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted). The user moves with the arrow keys and can switch layout with 1-4 or Tab. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). " +
+      `${QUERY_HELP} ${preferenceSummary(loadPreferences())} ` +
+      "Blocks until the user closes it, then reports the image and layout they ended on, with the view applied (from preferences, from you, from the user's keys).",
     promptSnippet: "Show several images to the user as a carousel or grid (spotlight, filmstrip, sidebar, grid layouts)",
     promptGuidelines: [
       "Use image_carousel when the user should look through three or more images (a folder of screenshots, design variants, generated results) and compare or pick among them. For one image, or when you need to look at an image yourself, read the file instead.",
@@ -27,6 +35,7 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       layout: Type.Optional(Type.Union(LAYOUTS.map((l) => Type.Literal(l)), { description: "Starting layout; default spotlight" })),
       columns: Type.Optional(Type.Integer({ minimum: 1, maximum: 12, description: "Grid layout: tiles per row" })),
       rows: Type.Optional(Type.Integer({ minimum: 1, maximum: 12, description: "Grid layout: rows of tiles per page" })),
+      query: Type.Optional(Type.String({ description: "View rules for this call, e.g. `fix56d -debug after:2h sort:newest group:prefix`; added to the user's preferences" })),
     }),
     executionMode: "sequential",
 
@@ -38,24 +47,42 @@ export default function imageCarousel(pi: ExtensionAPI): void {
         return { content: [{ type: "text", text: `Can't list images: ${error instanceof Error ? error.message : String(error)}` }], details: {} };
       }
       if (!paths.length) return { content: [{ type: "text", text: "No png, jpg, gif or webp images found." }], details: {} };
+      const loaded = loadPreferences();
+      const applied = mergeView({
+        preferences: preferredView(loaded.preferences, shownFolder({ folder: params.folder, images: params.images, cwd: ctx.cwd })),
+        agent: { query: params.query, layout: params.layout, columns: params.columns, rows: params.rows },
+        user: {},
+      });
+      const note = loaded.notice ? `${loaded.notice}\n` : "";
+      const shown = buildView(describeImages(paths), applied);
+      if (!shown) {
+        return { content: [{ type: "text", text: `${NO_IMAGES_MATCH}: the view hides all ${paths.length} images.\n${note}${appliedViewText(applied)}` }], details: { listed: paths.length, view: viewDetails(applied), preferencesNotice: loaded.notice } };
+      }
+      const hidden = paths.length - shown.paths.length;
+      const hiddenNote = hidden ? ` ${hidden} of ${paths.length} listed images were hidden by the view.` : "";
       if (ctx.mode !== "tui") {
-        return { content: [{ type: "text", text: `Interactive display is not available here. ${paths.length} images:\n${paths.join("\n")}` }], details: { paths } };
+        return {
+          content: [{ type: "text", text: `Interactive display is not available here. ${shown.paths.length} images:\n${shown.paths.join("\n")}\n${hiddenNote}\n${note}${appliedViewText(applied)}` }],
+          details: { paths: shown.paths, hidden, view: viewDetails(applied), preferencesNotice: loaded.notice },
+        };
       }
       const result = await ctx.ui.custom<CarouselResult>(
         (tui, theme, _kb, done) =>
-          new Carousel(paths, theme, () => (tui as { terminal?: { rows?: number } }).terminal?.rows ?? 40, () => tui.requestRender(), done, {
-            layout: params.layout,
-            grid: { columns: params.columns, rows: params.rows },
+          new Carousel(shown.paths, theme, () => (tui as { terminal?: { rows?: number } }).terminal?.rows ?? 40, () => tui.requestRender(), done, {
+            layout: applied.layout,
+            grid: { columns: applied.columns, rows: applied.rows },
+            sectionStarts: shown.sectionStarts,
           }),
       );
+      const final = mergeView({ preferences: { query: applied.parts.preferences }, agent: { query: applied.parts.agent }, user: result.view ?? {} });
       return {
         content: [
           {
             type: "text",
-            text: `Showed ${paths.length} images; the user closed the carousel in the ${result.layout} layout on ${paths[result.index]} (${result.index + 1} of ${paths.length}).`,
+            text: `Showed ${shown.paths.length} images; the user closed the carousel in the ${result.layout} layout on ${shown.paths[result.index]} (${result.index + 1} of ${shown.paths.length}).${hiddenNote}\n${note}${appliedViewText(final)}`,
           },
         ],
-        details: { paths, lastIndex: result.index, layout: result.layout },
+        details: { paths: shown.paths, hidden, lastIndex: result.index, layout: result.layout, view: viewDetails(final), preferencesNotice: loaded.notice },
       };
     },
   });
