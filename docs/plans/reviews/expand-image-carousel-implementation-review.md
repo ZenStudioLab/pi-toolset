@@ -24,3 +24,38 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=3d6e21d
 - A1 (tasks 1.2, 1.3, worker via `claude-bridge/claude-sonnet-5-5`; the agent's configured `anthropic/claude-sonnet-5-5` is not in this Pi's model registry): `npm ci` exit 0; carousel.ts split into keys.ts (33 lines), layouts.ts (83), picture.ts (102), carousel.ts (195); new test/image-carousel/render.test.ts. Orchestrator re-ran: image-carousel tests 21/21 pass; `tsc --noEmit` has one error, pre-existing and outside this change (test/whimsical-activity imports host/pi, which is not checked out). Commit bb40a95.
 - A3 (task 1.4, Orchestrator): PARTIAL. In Herdr (Kitty protocol), a 3 x 2 grid of 20 `.playwright-mcp` screenshots drew all six pictures in their tiles, including the four placed with cursor-up moves (evidence: temp/visual/shots/v1-grid.png, ignored). Moving through images and switching layouts was NOT verified: the stand-alone harness closed on stray escape input (an arrow sent through `hc send` arrived as Escape plus `[C`), and the screenshots also captured the user's active Herdr view, so testing in the user's live window stopped. Not yet checked in Ghostty. Needs a real Pi session check.
 - A3 follow-up (2026-12-17): the user viewed the grid of 109 `.playwright-mcp` images through `image_carousel` in the real Pi session and replied "sound good". Caveat: that session had not run `/reload`, so it likely ran the pre-split code; the split is covered by the 21 passing tests (no behaviour change). Task 1.4 accepted on the user's word.
+
+## Round 1 - Oracle Review
+
+(web:grok/expert reply, verbatim body below)
+
+
+Gate task reviewed: 1.5 Wave 1 Oracle review gate (advisory only).
+Owner mapping reviewed: A1 (worker) tasks 1.2/1.3; A2 (orchestrator) task 1.1; A3 (orchestrator) task 1.4.
+
+Inherited decisions: no-behavior-change split of carousel.ts; ADR-0011 for query-language override order + one-Kitty-image-per-line with cursor moves; visual multi-image check before wave 2; existing tests + new render smoke must pass.
+
+Diagnosis: Wave 1 completed the ADR (linked from README), the module split (keys.ts 33 lines, layouts.ts 83, picture.ts 102, carousel.ts 195; all <300), and the render smoke test. keyAction and dispatch preserve the prior key map (1-4 layouts, Enter closes outside grid / spotlights in grid, +/- resize, Esc/q close). finalize() is unchanged. 21/21 image-carousel tests pass; typecheck error is pre-existing and out of scope. Static multi-image draw (3x2 grid, cursor-up placements) succeeded in Herdr.
+
+Drift / contradiction check: Split matches design.md module layout and task 1.3 "no behaviour change". ADR matches design decisions on query order and placements. No key or output regressions visible in the extracted code versus the prior carousel.ts. README still documents current (pre-breaking) keys, correct for this wave.
+
+Findings
+
+Family: visual-verification-incomplete
+Severity: P2
+In-scope: YES
+Evidence: docs/plans/reviews/expand-image-carousel-implementation-review.md "A3 (task 1.4...): PARTIAL. In Herdr ... drew all six pictures in their tiles, including the four placed with cursor-up moves ... Moving through images and switching layouts was NOT verified ... Not yet checked in Ghostty." Follow-up: user "sound good" on a session that "had not run /reload, so it likely ran the pre-split code." Task 1.4 required verification that "none stays behind after moving" plus Ghostty.
+SUGGESTED_CORRECTION: Record an explicit residual-risk acceptance in the review log (static Herdr draw + structure tests suffice for wave 2) or complete a moving/switching check in a reloaded Pi session (or Ghostty) before wave 2 starts. No code change required if the risk is accepted.
+
+No P0 or P1 findings. Coverage: full review of the wave diff, ADR, review log, tasks wave-1 section, and current carousel.ts / keys.ts / layouts.ts / picture.ts / canvas.ts. Could not inspect ignored temp/ screenshots, re-run tests, or observe Ghostty.
+
+Need from main agent: none (P2 is non-blocking given the static evidence and passing tests).
+
+PROPOSED_REVIEW_ACTION=PASS
+
+### Caller Assessment (round 1)
+
+- visual-verification-incomplete (P2): ACCEPT_NONBLOCKING. CORRECTION: residual risk accepted for wave 2. Evidence is the static Herdr 3x2 draw including cursor-up placements, the user's approval of the real-Pi grid, and 21 passing render and key tests covering the no-behaviour-change split. A moving and layout-switching check in a reloaded Pi session (and in Ghostty if available) moves to the final integration check.
+
+REVIEW_ACTION=PASS
+CONSENSUS_STATUS=APPROVED
