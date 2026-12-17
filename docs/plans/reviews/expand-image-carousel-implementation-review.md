@@ -17,3 +17,9 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=3d6e21d
 - A1: tasks 1.2, 1.3; owner worker (focus default); files: package-lock install (no tracked change), extensions/image-carousel/{carousel,keys,layouts,picture}.ts, test/image-carousel/render.test.ts.
 - A2: task 1.1; owner Orchestrator (ADR); file docs/adr/0011-image-carousel-view-rules-and-placements.md, README design link.
 - A3: task 1.4; owner Orchestrator (o-design); visual check, evidence under temp/ (ignored).
+
+### Assignment results (round 1)
+
+- A2 (task 1.1, Orchestrator): ADR-0011 written and linked from README; commit 4115c58.
+- A1 (tasks 1.2, 1.3, worker via `claude-bridge/claude-sonnet-5-5`; the agent's configured `anthropic/claude-sonnet-5-5` is not in this Pi's model registry): `npm ci` exit 0; carousel.ts split into keys.ts (33 lines), layouts.ts (83), picture.ts (102), carousel.ts (195); new test/image-carousel/render.test.ts. Orchestrator re-ran: image-carousel tests 21/21 pass; `tsc --noEmit` has one error, pre-existing and outside this change (test/whimsical-activity imports host/pi, which is not checked out). Commit bb40a95.
+- A3 (task 1.4, Orchestrator): PARTIAL. In Herdr (Kitty protocol), a 3 x 2 grid of 20 `.playwright-mcp` screenshots drew all six pictures in their tiles, including the four placed with cursor-up moves (evidence: temp/visual/shots/v1-grid.png, ignored). Moving through images and switching layouts was NOT verified: the stand-alone harness closed on stray escape input (an arrow sent through `hc send` arrived as Escape plus `[C`), and the screenshots also captured the user's active Herdr view, so testing in the user's live window stopped. Not yet checked in Ghostty. Needs a real Pi session check.
