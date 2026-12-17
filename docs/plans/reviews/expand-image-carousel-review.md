@@ -120,3 +120,72 @@ PATCH_BASELINE_REVISION=proposal 10c1dcd1b5ef, specs/image-carousel b1eec2f58cf5
 ### Notes for Oracle (next round)
 - Fixed: Enter is now in the BREAKING item (proposal), the design key-map note, and task 3.5; grid `+`/`=`/`-` are kept (spec Layouts requirement, design key map, task 3.2, proposal).
 - Focus: verify both fixes and sweep the whole bundle for regressions.
+
+---
+
+## Round 2 - Oracle Review
+
+Inherited decisions remain unchanged. Both accepted blockers from Round 1 are fixed in the updated artifacts.
+
+Diagnosis: The Enter behavior change is now explicitly listed as BREAKING in the proposal, noted in the design key-map section, and tasked for the README (3.5). The grid +/=/- resize keys are retained in the Layouts requirement, design key map, proposal, and task 3.2. No regressions introduced by these edits.
+
+Drift / contradiction check: Spec Layouts, design key map, proposal BREAKING item, and tasks 3.2/3.5 are now consistent on both points. Enter "do nothing" outside grid/actions matches the Tile actions requirement. View-rules spec and existing code are unchanged and still align. Pre-existing minor wording (design album spike citing task 1.2 instead of 5.2; Risks note still singular on 1-4) does not affect correctness or the frozen boundary.
+
+Findings
+
+Family: breaking-key-changes
+Severity: High
+In-scope: YES
+Evidence: Updated proposal.md "## What Changes" now states "Enter no longer closes the carousel outside the grid: it opens the action menu when actions are given, opens the selected tile in spotlight in the grid, and otherwise does nothing; Esc and q close." Updated design.md Key map note names both breaking changes. Updated tasks.md 3.5 requires README notes for both. Spec Tile actions requirement unchanged and matches.
+SUGGESTED_CORRECTION: None; fix verified.
+
+Family: key-map-silent-removal
+Severity: Medium
+In-scope: YES
+Evidence: Updated specs/image-carousel/spec.md Layouts requirement now includes "In the grid, + (or =) and - SHALL add or remove one tile per row and per column, down to 1 x 1." Updated design.md Key map adds the row for +/=, -. Updated proposal.md states the keys stay. Updated tasks.md 3.2 explicitly keeps them.
+SUGGESTED_CORRECTION: None; fix verified.
+
+No new findings from the bounded regression sweep across proposal, both specs, design, and tasks. Coverage of the changed sections is complete; unchanged view-rules spec and code remain consistent with prior review.
+
+Need from main agent: none.
+
+PROPOSED_REVIEW_ACTION=PASS
+### Web Oracle Provenance (round 2)
+WEB_ORACLE: web:grok/expert; label=Model: Expert; chat=https://grok.com/c/f5b98ba8-44b2-4391-8fae-df5a4261a51d; tabs=1; bundle=~/Documents/expand-image-carousel-review/round-02; excluded=none
+
+---
+
+## Caller Assessment — Round 2
+
+### Review Mode
+- `change_bundle`
+
+### Convergence Mode
+- `PATCH`
+
+### Review Subject
+- expand-image-carousel
+
+### Per-Issue Evaluation
+
+#### Issue 1 — breaking-key-changes (verification)
+- **Caller Assessment:** Family `breaking-key-changes`; In-scope `YES`; GOVERNING_SOURCE as round 1; **Decision:** `ACCEPT_NONBLOCKING` (fix verified, nothing left).
+
+#### Issue 2 — key-map-silent-removal (verification)
+- **Caller Assessment:** Family `key-map-silent-removal`; In-scope `YES`; GOVERNING_SOURCE as round 1; **Decision:** `ACCEPT_NONBLOCKING` (fix verified, nothing left).
+
+#### Remark (not a finding) — design.md album section cites task 1.2 for the spike, which is task 5.2
+- **Decision:** `ACCEPT_NONBLOCKING`; corrected during apply, not in the reviewed bundle, so the approved baseline stays intact.
+
+### Summary
+- **Issues accepted blocking:** 0
+- **Issues accepted nonblocking:** 3
+- **Issues deferred out of scope:** 0
+- **Issues rejected:** 0
+
+### Terminal baseline validation
+- Boundary fields unchanged; current candidate equals PATCH_BASELINE_REVISION recorded in round 1.
+
+### Caller Result
+REVIEW_ACTION=PASS
+CONSENSUS_STATUS=APPROVED
