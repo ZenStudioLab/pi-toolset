@@ -32,7 +32,7 @@ The tool SHALL accept `mode` of `interactive` (default) or `album`. Interactive 
 
 ### Requirement: Layouts
 
-Interactive mode SHALL offer five layouts: `spotlight` (one large image and a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails), `grid` (equal tiles, `columns` x `rows` per page) and `compare` (two images side by side). The agent SHALL choose the starting layout with `layout` (default `spotlight`) and the grid size with `columns` and `rows` (1 to 12; automatic when omitted: a near-square grid of up to 4 x 3 tiles). The user SHALL switch layouts with Tab and Shift+Tab and with `v` followed by the layout's first letter. Grids that do not fit the screen SHALL shrink so every tile keeps at least 12 columns and 5 rows.
+Interactive mode SHALL offer five layouts: `spotlight` (one large image and a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails), `grid` (equal tiles, `columns` x `rows` per page) and `compare` (two images side by side). The agent SHALL choose the starting layout with `layout` (default `spotlight`) and the grid size with `columns` and `rows` (1 to 12; automatic when omitted: a near-square grid of up to 4 x 3 tiles). The user SHALL switch layouts with Tab and Shift+Tab and with `v` followed by the layout's first letter. In the grid, `+` (or `=`) and `-` SHALL add or remove one tile per row and per column, down to 1 x 1. Grids that do not fit the screen SHALL shrink so every tile keeps at least 12 columns and 5 rows.
 
 #### Scenario: Agent picks a grid
 - **WHEN** the agent passes `layout: "grid"`, `columns: 3`, `rows: 2` for 20 images

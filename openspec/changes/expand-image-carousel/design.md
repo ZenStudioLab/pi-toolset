@@ -114,10 +114,11 @@ While a folder carousel is open, `images.ts` watches the folder with `fs.watch` 
 | Enter | action menu when actions exist, else grid tile to spotlight |
 | `z`, `w`, `i` | zoom, swipe, info line |
 | `/`, `S` | query field, save view |
+| `+`/`=`, `-` | grid: more or fewer tiles per row and column (kept from the current version) |
 | `o`, `y` | open in viewer, copy path |
 | Esc, `q` | close (or leave zoom, swipe, a menu or the query field first) |
 
-The previous `1`-`4` layout keys are removed; this is the only breaking change, and the help line always lists the current keys.
+Two key changes break current habits: the `1`-`4` layout keys are removed (digits are stars now), and Enter no longer closes the carousel outside the grid. The help line always lists the current keys, and README notes both changes.
 
 ## Risks / Trade-offs
 

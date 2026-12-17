@@ -25,10 +25,10 @@ Owners: **Orchestrator** owns the ADR, spec corrections, decisions, every task m
 ## 3. Wave 3 - Marks, captions, actions and the answer
 
 - [ ] 3.1 Add `marks.ts` (pick and reject excluding each other, 0-5 stars, selection, result summary) and the mark filter terms in `query.ts`; verify with tests for the spec's pick-and-reject scenario and the summary leaving out unmarked images. Owner: worker.
-- [ ] 3.2 Replace the key map with design.md's table in `keys.ts` (digits as stars, Tab/Shift+Tab and `v` + letter for layouts, Enter rules, Esc leaving inner states first); verify with key-mapping tests per layout and state. Owner: worker.
+- [ ] 3.2 Replace the key map with design.md's table in `keys.ts` (digits as stars, Tab/Shift+Tab and `v` + letter for layouts, Enter rules, grid `+`/`=`/`-` kept, Esc leaving inner states first); verify with key-mapping tests per layout and state. Owner: worker.
 - [ ] 3.3 Add `captions` and `actions` parameters, the result fields (picked, rejected, selected, stars, action and image) and their text; verify with tests on the result builder and a headless `pi -p` call with captions. Owner: worker.
 - [ ] 3.4 Draw marks on tiles, thumbnails and the header, captions under the large image and on tile edges, and the action menu; verify in Herdr with annotated screenshots of a grid with picked, rejected and starred tiles, a caption, and an action menu whose choice closes the carousel. Owner: Orchestrator (o-design).
-- [ ] 3.5 Update the README keys, marks, captions and actions, including the note that `1`-`4` no longer switch layouts; verify every key listed in the README appears in `keys.ts`. Owner: worker.
+- [ ] 3.5 Update the README keys, marks, captions and actions, including the notes that `1`-`4` no longer switch layouts and Enter no longer closes the carousel outside the grid; verify every key listed in the README appears in `keys.ts`. Owner: worker.
 - [ ] 3.6 Wave 3 Oracle review gate (advisory only): the web Oracle `web:grok/expert` reviews the completed wave as a whole, not each task. The orchestrator reconciles every finding and alone decides `PASS`, `PATCH`, `REBUILD` or `HUMAN_DECISION`; at most four Oracle rounds and one rebuild per wave sequence; a terminal action is checked against the latest candidate revision and the frozen wave boundary.
 
 ## 4. Wave 4 - Compare, swipe, zoom, info, open and copy

@@ -16,7 +16,7 @@ The `image_carousel` tool (commits `224562a`, `35e809d`) lets the agent show sev
 - **Applied view in the result.** The tool result states the query that was in effect (preference, agent and live parts) so the agent can explain missing images.
 - **Live folder.** While a folder carousel is open, new images that match the view appear without reopening.
 - **Album mode.** `mode: "album"` posts a still grid of the images into the transcript and returns immediately, without blocking the agent; the default stays `interactive`.
-- **Key changes (BREAKING for the 1-4 layout keys).** Digits now set star ratings; layouts move to Tab / Shift+Tab and a `v` layout picker.
+- **Key changes (BREAKING).** Digits now set star ratings, so `1`-`4` no longer switch layouts; layouts move to Tab / Shift+Tab and a `v` layout picker. Enter no longer closes the carousel outside the grid: it opens the action menu when actions are given, opens the selected tile in spotlight in the grid, and otherwise does nothing; Esc and `q` close. The grid's `+`/`-` size keys stay.
 
 ## Capabilities
 
