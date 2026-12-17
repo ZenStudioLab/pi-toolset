@@ -10,6 +10,8 @@ export type CarouselAction =
   | { type: "layout"; layout: Layout }
   | { type: "nextLayout" }
   | { type: "resizeGrid"; step: -1 | 1 }
+  | { type: "query" }
+  | { type: "save" }
   | { type: "close" };
 
 /** The action for the key `data` in `layout`, or undefined when the key does nothing there. */
@@ -28,6 +30,8 @@ export function keyAction(data: string, layout: Layout): CarouselAction | undefi
   if (matchesKey(data, Key.tab)) return { type: "nextLayout" };
   if (grid && (data === "+" || data === "=")) return { type: "resizeGrid", step: 1 };
   if (grid && data === "-") return { type: "resizeGrid", step: -1 };
+  if (data === "/") return { type: "query" };
+  if (data === "S") return { type: "save" };
   if (matchesKey(data, Key.escape) || matchesKey(data, Key.enter) || data === "q") return { type: "close" };
   return undefined;
 }

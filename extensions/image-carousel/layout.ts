@@ -110,6 +110,20 @@ export function moveInGrid(index: number, count: number, columns: number, direct
   }
 }
 
+/**
+ * The image selected after PgUp (-1) or PgDn (1): one page of tiles away, or the first tile of the
+ * neighbouring page when sections vary the rows.
+ */
+export function pageTarget(count: number, shape: GridShape, index: number, step: number, sectionStarts: number[] = []): number {
+  if (sectionStarts.length < 2) {
+    const per = shape.columns * shape.rows;
+    return step < 0 ? Math.max(0, index - per) : Math.min(count - 1, index + per);
+  }
+  const rows = gridRows(count, shape.columns, sectionStarts);
+  const target = Math.max(0, Math.min(Math.ceil(rows.length / shape.rows) - 1, Math.floor(rowOf(rows, index) / shape.rows) + Math.sign(step)));
+  return rows[target * shape.rows]!.start;
+}
+
 /** First index of a window of `visible` items that keeps `index` near its middle. */
 export function windowStart(index: number, count: number, visible: number): number {
   return Math.max(0, Math.min(index - Math.floor(visible / 2), count - visible));

@@ -48,13 +48,13 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       }
       if (!paths.length) return { content: [{ type: "text", text: "No png, jpg, gif or webp images found." }], details: {} };
       const loaded = loadPreferences();
-      const applied = mergeView({
-        preferences: preferredView(loaded.preferences, shownFolder({ folder: params.folder, images: params.images, cwd: ctx.cwd })),
-        agent: { query: params.query, layout: params.layout, columns: params.columns, rows: params.rows },
-        user: {},
-      });
+      const folder = shownFolder({ folder: params.folder, images: params.images, cwd: ctx.cwd });
+      const preferences = preferredView(loaded.preferences, folder);
+      const agent = { query: params.query, layout: params.layout, columns: params.columns, rows: params.rows };
+      const applied = mergeView({ preferences, agent, user: {} });
       const note = loaded.notice ? `${loaded.notice}\n` : "";
-      const shown = buildView(describeImages(paths), applied);
+      const entries = describeImages(paths);
+      const shown = buildView(entries, applied);
       if (!shown) {
         return { content: [{ type: "text", text: `${NO_IMAGES_MATCH}: the view hides all ${paths.length} images.\n${note}${appliedViewText(applied)}` }], details: { listed: paths.length, view: viewDetails(applied), preferencesNotice: loaded.notice } };
       }
@@ -71,18 +71,21 @@ export default function imageCarousel(pi: ExtensionAPI): void {
           new Carousel(shown.paths, theme, () => (tui as { terminal?: { rows?: number } }).terminal?.rows ?? 40, () => tui.requestRender(), done, {
             layout: applied.layout,
             grid: { columns: applied.columns, rows: applied.rows },
-            sectionStarts: shown.sectionStarts,
+            sections: shown.sections,
+            ignored: applied.ignored,
+            rules: { entries, preferences, agent, preferencesFile: loaded.path, folder: params.images?.length ? undefined : folder },
           }),
       );
+      const finalPaths = result.paths ?? shown.paths;
       const final = mergeView({ preferences: { query: applied.parts.preferences }, agent: { query: applied.parts.agent }, user: result.view ?? {} });
       return {
         content: [
           {
             type: "text",
-            text: `Showed ${shown.paths.length} images; the user closed the carousel in the ${result.layout} layout on ${shown.paths[result.index]} (${result.index + 1} of ${shown.paths.length}).${hiddenNote}\n${note}${appliedViewText(final)}`,
+            text: `Showed ${finalPaths.length} images; the user closed the carousel in the ${result.layout} layout on ${finalPaths[result.index]} (${result.index + 1} of ${finalPaths.length}).${result.paths ? ` The user's own query narrowed the view from ${paths.length} listed images.` : hiddenNote}\n${note}${appliedViewText(final)}`,
           },
         ],
-        details: { paths: shown.paths, hidden, lastIndex: result.index, layout: result.layout, view: viewDetails(final), preferencesNotice: loaded.notice },
+        details: { paths: finalPaths, hidden: paths.length - finalPaths.length, lastIndex: result.index, layout: result.layout, view: viewDetails(final), preferencesNotice: loaded.notice },
       };
     },
   });
