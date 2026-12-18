@@ -40,9 +40,16 @@ export function appliedViewText(view: AppliedView): string {
     `- from preferences: ${part(view.parts.preferences)}`,
     `- from the agent: ${part(view.parts.agent)}`,
     `- from the user's keys: ${part(view.parts.user)}`,
+    `Opening layout (preferences, then the agent): ${openingLayout(view)}`,
   ];
   if (view.ignored.length) lines.push(`Ignored terms (not understood): ${view.ignored.join(" ")}`);
   return lines.join("\n");
+}
+
+/** The layout the carousel opened in, with the grid size when one was set; spotlight when nothing chose one. */
+function openingLayout(view: AppliedView): string {
+  const size = view.columns || view.rows ? `, ${view.columns ?? "auto"} × ${view.rows ?? "auto"}` : "";
+  return view.layout ? `${view.layout}${size}` : `spotlight (default)${size}`;
 }
 
 /** What the user marked and chose, as structured fields for `details`; every mark list is present, empty when unused. */

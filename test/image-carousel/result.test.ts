@@ -15,6 +15,9 @@ test("the applied view text shows the three parts, the final query and ignored t
   assert.match(text, /- from the agent: `name:de colour:red`/);
   assert.match(text, /- from the user's keys: none/);
   assert.match(text, /Ignored terms \(not understood\): colour:red/);
+  assert.match(text, /Opening layout \(preferences, then the agent\): spotlight \(default\)/);
+  const grid = mergeView({ preferences: { layout: "grid", columns: 3, rows: 2 }, agent: {}, user: {} });
+  assert.match(appliedViewText(grid), /Opening layout \(preferences, then the agent\): grid, 3 × 2/);
 });
 
 test("details carry the same three parts, the final query, ignored terms and layout choices", () => {
