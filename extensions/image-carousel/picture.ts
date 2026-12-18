@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { Image, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { getImageDimensions, Image, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { textBlock, type Block } from "./canvas.ts";
 import { mimeOf } from "./images.ts";
+import type { PixelSize } from "./rects.ts";
 
 /** Decoded files and sized pictures kept in memory; older ones are read again when needed. */
 const MAX_FILES = 24;
@@ -37,6 +38,7 @@ class Lru<K, V> {
 export class PictureCache {
   private readonly files = new Lru<number, { data: string; mime: string } | string>(MAX_FILES);
   private readonly pictures = new Lru<string, Image | string>(MAX_PICTURES);
+  private readonly sizes = new Map<number, PixelSize | undefined>();
   private readonly paths: string[];
   private readonly theme: Theme;
 
@@ -64,7 +66,17 @@ export class PictureCache {
     return made;
   }
 
-  private file(i: number): { data: string; mime: string } | string {
+  /** Image `i`'s pixel size read from its header, or undefined when the file can't be read. */
+  pixels(i: number): PixelSize | undefined {
+    if (this.sizes.has(i)) return this.sizes.get(i);
+    const file = this.file(i);
+    const size = typeof file === "string" ? undefined : (getImageDimensions(file.data, file.mime) ?? undefined);
+    this.sizes.set(i, size);
+    return size;
+  }
+
+  /** Image `i`'s base64 data and mime type, or why it can't be read. */
+  file(i: number): { data: string; mime: string } | string {
     const cached = this.files.get(i);
     if (cached) return cached;
     const path = this.paths[i]!;

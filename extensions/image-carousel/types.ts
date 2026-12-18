@@ -19,6 +19,10 @@ export interface CarouselOptions {
   captions?: ReadonlyMap<string, string>;
   /** Up to 6 actions the user can choose for an image with Enter; the choice closes the carousel. */
   actions?: ActionChoice[];
+  /** Pairs of image paths the compare layout shows, moved through with Left and Right; without them it shows the selected image and the next. */
+  pairs?: readonly (readonly [string, string])[];
+  /** Writes raw text to the terminal: the copy key's clipboard sequence and the commands that delete Kitty pictures go through it. */
+  write?: (data: string) => void;
 }
 
 export interface CarouselResult {

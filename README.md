@@ -51,7 +51,8 @@ Adds an `image_carousel` tool the agent can choose when you should look through 
 - `spotlight`: one large image at a time, with a dot bar;
 - `filmstrip`: a large image above a row of thumbnails;
 - `sidebar`: a large image beside a column of thumbnails;
-- `grid`: equal tiles, `columns` × `rows` per page (automatic when omitted: 4 → 2×2, 6 → 3×2, 9 → 3×3, up to 4×3).
+- `grid`: equal tiles, `columns` × `rows` per page (automatic when omitted: 4 → 2×2, 6 → 3×2, 9 → 3×3, up to 4×3);
+- `compare`: two images side by side at the same height, each with its file name above it (before and after shots).
 
 Ask the agent for a layout or grid size ("show them as a 3×2 grid") and it passes it on. Showing several images at once needs a terminal with the Kitty graphics protocol (Ghostty, Kitty, WezTerm, Herdr); elsewhere thumbnails and tiles show file names. It needs an interactive session; elsewhere it returns the list of paths. Not loaded by default: add `-e extensions/image-carousel/index.ts` or list it in the package's `pi.extensions`.
 
@@ -59,17 +60,23 @@ Ask the agent for a layout or grid size ("show them as a 3×2 grid") and it pass
 
 | Keys | Action |
 | --- | --- |
-| `←`/`→`, `h`/`l` | previous/next image (wraps at the ends) |
-| `↑`/`↓`, `k`/`j` | grid row, or sidebar thumbnail |
+| `←`/`→`, `h`/`l` | previous/next image (wraps at the ends); in compare with `pairs`, previous/next pair; zoomed: pan; swiping: move the divider |
+| `↑`/`↓`, `k`/`j` | grid row, or sidebar thumbnail; zoomed: pan |
 | `Home`/`End`, `PgUp`/`PgDn` | first/last image; grid page |
-| `Tab`/`Shift+Tab`, `v` then `s`/`f`/`b`/`g` | next/previous layout; spotlight, filmstrip, sidebar (`b` for the bar, since `s` is spotlight), grid |
+| `Tab`/`Shift+Tab`, `v` then `s`/`f`/`b`/`g`/`c` | next/previous layout; spotlight, filmstrip, sidebar (`b` for the bar, since `s` is spotlight), grid, compare |
 | `p`, `x`, `1`-`5`, `0`, `Space` | pick, reject, star rating, clear stars, select |
 | `Enter` | action menu when the agent gave actions, otherwise open the grid tile in spotlight |
 | `/`, `S` | query field, save view |
 | `+`/`=`, `-` | grid: more or fewer tiles per row and column |
-| `Esc`, `q` | close (or leave the `v` layout letter, a menu, the query field or the save prompt first) |
+| `z` | spotlight, filmstrip, sidebar: zoom the large image 1×, 2×, 4× |
+| `w` | compare: swipe, which draws one picture cut at a divider; `w` again returns to side by side |
+| `i` | show or hide the info line |
+| `o`, `y` | open the image in the system viewer; copy its path |
+| `Esc`, `q` | close (or leave zoom, swipe, the `v` layout letter, a menu, the query field or the save prompt first) |
 
 Two keys changed from earlier versions: `1`-`4` no longer switch layouts (digits are star ratings now; use `Tab` or `v` and a letter), and `Enter` no longer closes the carousel outside the grid (close with `Esc` or `q`).
+
+**Compare, swipe, zoom, info, open and copy.** The agent can pass `pairs`, a list of two-path lists (`[["before.png", "after.png"]]`) with `layout: "compare"`; `←`/`→` then step through the pairs and the header counts them. Without `pairs` compare shows the selected image and the next one. With `pairs` and no `images` or `folder`, the carousel lists just the paired images; a pair with a missing file is left out. `w` swipes: one picture across the full width, the first image's left part and the second image's right part, and `←`/`→` move the dividing line by a tenth of the width (`0%` to `100%` in the header and above the picture). `z` cycles the large image through 1×, 2× and 4× in the spotlight, filmstrip and sidebar layouts; while zoomed, the arrows and `h`/`j`/`k`/`l` pan by a quarter of the visible part and stop at the picture's edges, and choosing another image or layout resets the zoom. `Esc` or `q` leaves zoom or swipe first and a second press closes. Zoom and swipe show a part of the file through the terminal's Kitty graphics protocol, without processing the pixels, so they need a Kitty-protocol terminal; elsewhere they show a one-line notice. `i` shows a line with the pixel size, file size and date modified (of both images in compare). `o` opens the image in the system's default viewer (`xdg-open`, `open` or `start`) as a separate program that does not block the carousel, and `y` copies its absolute path with the terminal clipboard sequence (OSC 52; some terminals need clipboard access enabled in their settings, so the notice also shows the path). A failure shows a one-line notice and keeps the carousel open.
 
 **Marks.** Mark the selected image with `p` (picked), `x` (rejected; picked and rejected exclude each other), `1`-`5` (stars, `0` clears) and `Space` (selected). Marks show on the image's tile or thumbnail (`✓` picked, `✗` rejected, `★4` stars, `◆` selected) and in the header, which also totals them, and they last only for that carousel. When you close it the agent is told the picked, rejected and selected paths and the star ratings by path; images without marks are not listed. The marks also work as query terms (`picked`, `stars>=4`, below): with such a filter on, an image you just marked stays shown until you move.
 

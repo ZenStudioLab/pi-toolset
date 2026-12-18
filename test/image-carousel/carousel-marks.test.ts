@@ -63,7 +63,7 @@ test("digits no longer switch layouts, Tab and Shift+Tab cycle them, and v then 
   assert.match(view.render(100)[0]!, /spotlight/);
   type(view, "\t");
   assert.match(view.render(100)[0]!, /filmstrip/);
-  type(view, "\x1b[Z\x1b[Z");
+  type(view, "\x1b[Z\x1b[Z\x1b[Z");
   assert.match(view.render(100)[0]!, /grid/);
   type(view, "vb");
   assert.match(view.render(100)[0]!, /sidebar/);

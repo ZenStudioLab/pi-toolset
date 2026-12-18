@@ -13,7 +13,7 @@ const PAGE_UP = "\x1b[5~";
 const PAGE_DOWN = "\x1b[6~";
 const SHIFT_TAB = "\x1b[Z";
 
-const stateOf = (layout: Layout, extra: Partial<KeyState> = {}): KeyState => ({ layout, actions: false, layoutPicker: false, ...extra });
+const stateOf = (layout: Layout, extra: Partial<KeyState> = {}): KeyState => ({ layout, actions: false, layoutPicker: false, zoomed: false, swiping: false, ...extra });
 const press = (key: string, layout: Layout, extra: Partial<KeyState> = {}): CarouselAction | undefined => keyAction(key, stateOf(layout, extra));
 
 for (const layout of LAYOUTS) {
@@ -91,4 +91,63 @@ test("layout letters are unique and v s is spotlight while v b is sidebar", () =
 
 test("keys with no meaning return nothing", () => {
   for (const key of ["a", "m", "Z", "\x01"]) assert.equal(press(key, "grid"), undefined, JSON.stringify(key));
+});
+
+const ZOOM_LAYOUTS = ["spotlight", "filmstrip", "sidebar"] as const;
+
+test("z cycles the zoom only in the layouts with one large image, and w swipes only in compare", () => {
+  for (const layout of LAYOUTS) {
+    assert.deepEqual(press("z", layout), (ZOOM_LAYOUTS as readonly string[]).includes(layout) ? { type: "zoom" } : undefined, `z in ${layout}`);
+    assert.deepEqual(press("w", layout), layout === "compare" ? { type: "swipe" } : undefined, `w in ${layout}`);
+  }
+});
+
+test("i, o and y toggle the info line, open the file and copy its path in every layout and state", () => {
+  for (const layout of LAYOUTS) {
+    for (const extra of [{}, { zoomed: true }, { swiping: true }]) {
+      assert.deepEqual(press("i", layout, extra), { type: "info" });
+      assert.deepEqual(press("o", layout, extra), { type: "open" });
+      assert.deepEqual(press("y", layout, extra), { type: "copy" });
+    }
+  }
+});
+
+test("while zoomed the arrows and h/j/k/l pan, also where they would not move", () => {
+  for (const layout of ZOOM_LAYOUTS) {
+    for (const [key, direction] of [[LEFT, "left"], ["h", "left"], [RIGHT, "right"], ["l", "right"], [UP, "up"], ["k", "up"], [DOWN, "down"], ["j", "down"]] as const) {
+      assert.deepEqual(press(key, layout, { zoomed: true }), { type: "pan", direction }, `${key} in zoomed ${layout}`);
+    }
+  }
+});
+
+test("while zoomed the other keys keep their meaning, z cycles on, and Escape and q leave the zoom", () => {
+  assert.deepEqual(press(HOME, "spotlight", { zoomed: true }), { type: "first" });
+  assert.deepEqual(press("\t", "spotlight", { zoomed: true }), { type: "nextLayout" });
+  assert.deepEqual(press("z", "spotlight", { zoomed: true }), { type: "zoom" });
+  assert.deepEqual(press("p", "spotlight", { zoomed: true }), { type: "pick" });
+  assert.deepEqual(press("\x1b", "spotlight", { zoomed: true }), { type: "leave" });
+  assert.deepEqual(press("q", "spotlight", { zoomed: true }), { type: "leave" });
+});
+
+test("while swiping Left/Right and h/l move the divider one step, w and Escape leave, and Up/Down do nothing", () => {
+  const swiping = { swiping: true };
+  assert.deepEqual(press(LEFT, "compare", swiping), { type: "divider", step: -1 });
+  assert.deepEqual(press("h", "compare", swiping), { type: "divider", step: -1 });
+  assert.deepEqual(press(RIGHT, "compare", swiping), { type: "divider", step: 1 });
+  assert.deepEqual(press("l", "compare", swiping), { type: "divider", step: 1 });
+  assert.equal(press(UP, "compare", swiping), undefined);
+  assert.deepEqual(press("w", "compare", swiping), { type: "swipe" });
+  assert.deepEqual(press("\x1b", "compare", swiping), { type: "leave" });
+  assert.deepEqual(press("q", "compare", swiping), { type: "leave" });
+});
+
+test("in compare, side by side, Left and Right move through the images or pairs and Escape closes", () => {
+  assert.deepEqual(press(LEFT, "compare"), { type: "move", direction: "left" });
+  assert.deepEqual(press(RIGHT, "compare"), { type: "move", direction: "right" });
+  assert.deepEqual(press("\x1b", "compare"), { type: "close" });
+});
+
+test("the compare layout is chosen with v then c", () => {
+  assert.equal(LAYOUT_LETTERS.compare, "c");
+  assert.deepEqual(press("c", "spotlight", { layoutPicker: true }), { type: "layout", layout: "compare" });
 });

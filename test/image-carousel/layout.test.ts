@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fitGrid, gridShape, moveInGrid, nextLayout, pageStart, windowStart } from "../../extensions/image-carousel/layout.ts";
+import { fitGrid, gridShape, moveInGrid, nextLayout, pageStart, previousLayout, windowStart } from "../../extensions/image-carousel/layout.ts";
 
 test("automatic grids are near-square and capped at 12 tiles", () => {
   const shape = (n: number) => { const g = gridShape(n); return `${g.columns}x${g.rows}`; };
@@ -34,5 +34,7 @@ test("windows and pages follow the selection", () => {
   assert.equal(windowStart(19, 20, 5), 15);
   assert.equal(windowStart(2, 3, 5), 0);
   assert.equal(pageStart(13, 12), 12);
-  assert.equal(nextLayout("grid"), "spotlight");
+  assert.equal(nextLayout("grid"), "compare");
+  assert.equal(nextLayout("compare"), "spotlight");
+  assert.equal(previousLayout("spotlight"), "compare");
 });

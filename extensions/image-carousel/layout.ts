@@ -1,5 +1,5 @@
 /** Arrangements the carousel can show, like a video call's layouts. */
-export const LAYOUTS = ["spotlight", "filmstrip", "sidebar", "grid"] as const;
+export const LAYOUTS = ["spotlight", "filmstrip", "sidebar", "grid", "compare"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 export interface GridShape {

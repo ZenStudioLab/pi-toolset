@@ -4,6 +4,7 @@ import { Carousel, type CarouselResult } from "./carousel.ts";
 import { captionMap } from "./captions.ts";
 import { collectImages, describeImages } from "./images.ts";
 import { LAYOUTS } from "./layout.ts";
+import { resolvePairs, withPairImages } from "./pairs.ts";
 import { loadPreferences, preferencesPath, preferredView, shownFolder } from "./prefs.ts";
 import { appliedViewText, carouselAnswer, preferenceSummary, viewDetails } from "./result.ts";
 import { buildView, mergeView, NO_IMAGES_MATCH } from "./view.ts";
@@ -12,6 +13,9 @@ const QUERY_HELP =
   "`query` narrows and orders the images with space-separated terms: a word or `name:<text>` keeps names containing it, `-<word>` drops them, `after:2h` / `before:3d` / `after:2026-12-01` filter by date modified, `sort:name|newest|oldest|size`, `group:prefix|day|folder|caption|none`. The user's own preferences apply first and your `query` adds to them; unknown terms are ignored and reported in the result.";
 
 const MAX_ACTIONS = 6;
+
+const COMPARE_HELP =
+  "`layout: \"compare\"` shows two images side by side: pass `pairs` (a list of two-path lists, e.g. [[\"before.png\", \"after.png\"]]; the user steps through them with Left and Right, and `w` swipes a divider across the two), or the selected image and the next one are compared. With only `pairs` (no `images` or `folder`) the carousel holds just the paired images. The user can also zoom (`z`), show file details (`i`), open the file (`o`) and copy its path (`y`).";
 
 const MARKS_HELP =
   "The user can mark images while looking (`p` pick, `x` reject, `1`-`5` stars, Space select); the result lists the picked, rejected and selected paths and the star ratings. `captions` (an array matched to `images` by position, or an object keyed by path) shows a line under the large image and on each tile. `actions` (up to 6 `{ name, label }`) makes Enter open a menu for the selected image; choosing one closes the carousel and the result reports that action and image.";
@@ -27,13 +31,13 @@ export default function imageCarousel(pi: ExtensionAPI): void {
     name: "image_carousel",
     label: "Image carousel",
     description:
-      "Show the user several images in the terminal, in one of four layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails) or `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted). The user moves with the arrow keys and can switch layout with Tab or `v` and a letter. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). " +
-      `${QUERY_HELP} ${MARKS_HELP} ${preferenceSummary(loadPreferences())} ` +
+      "Show the user several images in the terminal, in one of five layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails), `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted) or `compare` (two images side by side). The user moves with the arrow keys and can switch layout with Tab or `v` and a letter. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). " +
+      `${QUERY_HELP} ${MARKS_HELP} ${COMPARE_HELP} ${preferenceSummary(loadPreferences())} ` +
       "Blocks until the user closes it, then reports the image and layout they ended on, with the view applied (from preferences, from you, from the user's keys).",
-    promptSnippet: "Show several images to the user as a carousel or grid (spotlight, filmstrip, sidebar, grid layouts)",
+    promptSnippet: "Show several images to the user as a carousel, grid or before/after compare (spotlight, filmstrip, sidebar, grid, compare layouts)",
     promptGuidelines: [
       "Use image_carousel when the user should look through three or more images (a folder of screenshots, design variants, generated results) and compare or pick among them. For one image, or when you need to look at an image yourself, read the file instead.",
-      "Choose image_carousel's layout: `grid` to compare many images side by side, `filmstrip` or `sidebar` to inspect one image while keeping the others in view, `spotlight` for large images seen one at a time. Use the layout and grid size (`columns`, `rows`) the user asks for.",
+      "Choose image_carousel's layout: `grid` to compare many images side by side, `filmstrip` or `sidebar` to inspect one image while keeping the others in view, `spotlight` for large images seen one at a time, `compare` with `pairs` for before/after images. Use the layout and grid size (`columns`, `rows`) the user asks for.",
     ],
     parameters: Type.Object({
       folder: Type.Optional(Type.String({ description: "Folder of images to show; default: the working directory" })),
@@ -41,6 +45,7 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       layout: Type.Optional(Type.Union(LAYOUTS.map((l) => Type.Literal(l)), { description: "Starting layout; default spotlight" })),
       columns: Type.Optional(Type.Integer({ minimum: 1, maximum: 12, description: "Grid layout: tiles per row" })),
       rows: Type.Optional(Type.Integer({ minimum: 1, maximum: 12, description: "Grid layout: rows of tiles per page" })),
+      pairs: Type.Optional(Type.Array(Type.Array(Type.String(), { minItems: 2, maxItems: 2 }), { description: "Compare layout: pairs of image paths (before, after) the user steps through; the paired images are added to the shown list" })),
       captions: Type.Optional(
         Type.Union([Type.Array(Type.String()), Type.Record(Type.String(), Type.String())], {
           description: "Short text shown under the large image and on its tile: an array matched to the images by position, or an object keyed by image path",
@@ -58,8 +63,10 @@ export default function imageCarousel(pi: ExtensionAPI): void {
 
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       let paths: string[];
+      const pairs = resolvePairs(params.pairs, ctx.cwd);
       try {
-        paths = collectImages({ folder: params.folder, images: params.images, cwd: ctx.cwd });
+        const pairsOnly = pairs.length > 0 && !params.images?.length && !params.folder;
+        paths = withPairImages(pairsOnly ? [] : collectImages({ folder: params.folder, images: params.images, cwd: ctx.cwd }), pairs);
       } catch (error) {
         return { content: [{ type: "text", text: `Can't list images: ${error instanceof Error ? error.message : String(error)}` }], details: {} };
       }
@@ -94,6 +101,8 @@ export default function imageCarousel(pi: ExtensionAPI): void {
             ignored: applied.ignored,
             captions,
             actions,
+            pairs,
+            write: (data) => (tui as { terminal?: { write?: (data: string) => void } }).terminal?.write?.(data),
             rules: { entries, preferences, agent, preferencesFile: loaded.path, folder: params.images?.length ? undefined : folder },
           }),
       );

@@ -3,9 +3,24 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { fit, hjoin, textBlock, vjoin, type Block } from "./canvas.ts";
 import { gridPage, gridRows, MIN_TILE_HEIGHT, MIN_TILE_WIDTH, windowStart, type GridShape, type Layout } from "./layout.ts";
+import { compare, type ComparedImages } from "./compare.ts";
+import type { ImageIds } from "./kitty.ts";
+import { zoomedBlock } from "./lensblocks.ts";
 import { centered, pictureBlock, type PictureCache } from "./picture.ts";
+import type { Pan } from "./rects.ts";
 import { markBadge } from "./marks.ts";
 import type { MarkLookup, Section } from "./query.ts";
+
+/** What zoom, swipe and compare change about how pictures are drawn. */
+export interface LensView {
+  /** Kitty ids for the pictures drawn as source rectangles. */
+  ids: ImageIds;
+  /** The large image's magnification (1 is the whole picture) and the centre of the visible part. */
+  zoom: number;
+  pan: Pan;
+  /** The images of the compare layout; `swipe` is the divider in tenths while swiping. */
+  compare: ComparedImages & { swipe?: number };
+}
 
 /** What the renderers need to know: the images, the selection and how pictures are drawn. */
 export interface LayoutView {
@@ -20,6 +35,7 @@ export interface LayoutView {
   marks: MarkLookup;
   /** Captions by path. */
   captions: ReadonlyMap<string, string>;
+  lens: LensView;
 }
 
 /**
@@ -36,8 +52,15 @@ export function spotlight(view: LayoutView, width: number, height: number): Bloc
 
 /** The selected picture as a Kitty placement, with the caption line under it when captions are in use. */
 function pictureWithCaption(view: LayoutView, width: number, height: number): Block {
-  if (!view.captions.size) return pictureBlock(view.pictures, view.theme, view.index, width, height);
-  return vjoin([pictureBlock(view.pictures, view.theme, view.index, width, Math.max(1, height - 1)), textBlock(width, [captionLine(view, view.index, width)])]);
+  if (!view.captions.size) return largePicture(view, width, height);
+  return vjoin([largePicture(view, width, Math.max(1, height - 1)), textBlock(width, [captionLine(view, view.index, width)])]);
+}
+
+/** The selected picture whole, or the part of it a zoom shows. */
+function largePicture(view: LayoutView, width: number, height: number): Block {
+  const { zoom, pan, ids } = view.lens;
+  if (zoom > 1) return zoomedBlock({ pictures: view.pictures, ids, theme: view.theme }, view.index, view.paths[view.index]!, width, height, zoom, pan);
+  return pictureBlock(view.pictures, view.theme, view.index, width, height);
 }
 
 /** The caption of image `i` on one line, cut to `width`; empty when it has none. */
@@ -59,6 +82,8 @@ export function drawLayout(layout: Layout, view: LayoutView, width: number, heig
       return view.kitty ? [sidebar(view, width, height)] : filmstrip(view, width, height);
     case "grid":
       return [grid(view, width, height, shape)];
+    case "compare":
+      return [compare(view, width, height)];
   }
 }
 

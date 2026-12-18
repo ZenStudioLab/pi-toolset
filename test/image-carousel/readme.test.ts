@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { keyAction, type KeyState } from "../../extensions/image-carousel/keys.ts";
+import { keyAction, LAYOUT_LETTERS, type KeyState } from "../../extensions/image-carousel/keys.ts";
 import { parsePreferences, preferredView } from "../../extensions/image-carousel/prefs.ts";
 
 const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
@@ -36,8 +36,10 @@ const KEY_NAMES: Record<string, { input: string; source: string }> = {
   Esc: { input: "\x1b", source: "Key.escape" },
 };
 
-const gridWithActions: KeyState = { layout: "grid", actions: true, layoutPicker: false };
-const letterPicker: KeyState = { layout: "spotlight", actions: false, layoutPicker: true };
+const gridWithActions: KeyState = { layout: "grid", actions: true, layoutPicker: false, zoomed: false, swiping: false };
+const letterPicker: KeyState = { layout: "spotlight", actions: false, layoutPicker: true, zoomed: false, swiping: false };
+const spotlight: KeyState = { ...letterPicker, layoutPicker: false };
+const compare: KeyState = { ...spotlight, layout: "compare" };
 
 /** The key names in the first column of the README's Keys table; `1`-`5` expands to its digits. */
 function listedKeys(): string[] {
@@ -57,7 +59,7 @@ test("every key the README's Keys table lists is handled in keys.ts", () => {
     assert.ok(known || key.length === 1, `the README lists ${key}, which this test cannot send`);
     const input = known?.input ?? key;
     assert.ok(keysSource.includes(known?.source ?? `"${key}"`) || /^[0-5]$/.test(key), `${key} does not appear in keys.ts`);
-    const handled = [gridWithActions, letterPicker, { ...gridWithActions, actions: false }].some((state) => keyAction(input, state));
+    const handled = [gridWithActions, letterPicker, { ...gridWithActions, actions: false }, spotlight, compare].some((state) => keyAction(input, state));
     assert.ok(handled, `keyAction ignores ${key}`);
   }
 });
@@ -65,4 +67,35 @@ test("every key the README's Keys table lists is handled in keys.ts", () => {
 test("the README says 1-4 no longer switch layouts and Enter no longer closes outside the grid", () => {
   assert.match(section, /`1`-`4` no longer switch layouts/);
   assert.match(section, /`Enter` no longer closes the carousel outside the grid/);
+});
+
+test("the README lists every layout with its letter from keys.ts, in the same order", () => {
+  const row = section.split("\n").find((line) => line.includes("`v` then"));
+  assert.ok(row, "the Keys table has a layout row");
+  assert.ok(row.includes(Object.values(LAYOUT_LETTERS).map((letter) => `\`${letter}\``).join("/")), row);
+  for (const layout of Object.keys(LAYOUT_LETTERS)) assert.match(section, new RegExp(`^- \`${layout}\`:`, "m"), `${layout} is described in the layout list`);
+});
+
+test("the keys the README gives for zoom, swipe, info, open, copy and leaving them do those things in keys.ts", () => {
+  assert.match(section, /\| `z` \| spotlight, filmstrip, sidebar: zoom/);
+  assert.match(section, /\| `w` \| compare: swipe/);
+  assert.match(section, /\| `i` \| show or hide the info line/);
+  assert.match(section, /\| `o`, `y` \| open .* copy/);
+  assert.deepEqual(keyAction("z", spotlight), { type: "zoom" });
+  assert.deepEqual(keyAction("w", compare), { type: "swipe" });
+  assert.deepEqual(keyAction("i", spotlight), { type: "info" });
+  assert.deepEqual(keyAction("o", spotlight), { type: "open" });
+  assert.deepEqual(keyAction("y", spotlight), { type: "copy" });
+  assert.deepEqual(keyAction("\x1b", { ...spotlight, zoomed: true }), { type: "leave" });
+  assert.deepEqual(keyAction("q", { ...compare, swiping: true }), { type: "leave" });
+  assert.deepEqual(keyAction("\x1b[C", { ...spotlight, zoomed: true }), { type: "pan", direction: "right" });
+  assert.deepEqual(keyAction("\x1b[C", { ...compare, swiping: true }), { type: "divider", step: 1 });
+});
+
+test("the README documents the pairs parameter that the tool schema has, and the compare layout value", () => {
+  const indexSource = readFileSync(new URL("../../extensions/image-carousel/index.ts", import.meta.url), "utf8");
+  assert.match(indexSource, /pairs: Type\.Optional\(/);
+  assert.match(section, /`pairs`/);
+  assert.match(section, /`layout: "compare"`/);
+  assert.match(section, /OSC 52/);
 });
