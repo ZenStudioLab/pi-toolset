@@ -2,7 +2,13 @@
 # Install and test the image_carousel Pi extension on this machine.
 # Safe to re-run: it only fast-forwards the repository and edits nothing else but the
 # extension list in ~/.pi/agent/settings.json (adds the carousel line if it is missing).
+# Usage: install-image-carousel.sh            install and test on this machine
+#        install-image-carousel.sh thinkpad   do the same on another machine over ssh
 set -euo pipefail
+
+if [ $# -gt 0 ]; then
+  exec ssh "$1" bash -ic "'$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install-image-carousel.sh'"
+fi
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SETTINGS="${PI_SETTINGS:-$HOME/.pi/agent/settings.json}"
