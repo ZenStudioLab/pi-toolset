@@ -165,3 +165,13 @@ PROPOSED_REVIEW_ACTION=PASS
 CORRECTION: openspec/changes/expand-image-carousel/specs/image-carousel/spec.md layout-letter wording aligned with keys.
 REVIEW_ACTION=PASS
 CONSENSUS_STATUS=APPROVED
+
+## Wave 4 Review Sequence
+
+WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=3b12cae
+
+## Round 1 - Implementation Assignments
+
+- Wave 4; final gate reserved: 4.5.
+- A1: tasks 4.1, 4.2, 4.3 (code), 4.4; owner worker (focus default); files: extensions/image-carousel/*, test/image-carousel/*, README.md Image Carousel section, temp/visual harness (ignored).
+- A2: task 4.3 check; owner Orchestrator (o-design), after A1.
