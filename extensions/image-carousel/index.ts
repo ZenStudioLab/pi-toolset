@@ -1,5 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { albumDetails, ALBUM_LIMIT, MODES, renderAlbumResult } from "./album.ts";
 import { Carousel, type CarouselResult } from "./carousel.ts";
 import { captionMap } from "./captions.ts";
 import { collectImages, describeImages } from "./images.ts";
@@ -8,6 +9,7 @@ import { resolvePairs, withPairImages } from "./pairs.ts";
 import { loadPreferences, preferencesPath, preferredView, shownFolder } from "./prefs.ts";
 import { appliedViewText, carouselAnswer, preferenceSummary, viewDetails } from "./result.ts";
 import { buildView, mergeView, NO_IMAGES_MATCH } from "./view.ts";
+import { watchImages } from "./watch.ts";
 
 const QUERY_HELP =
   "`query` narrows and orders the images with space-separated terms: a word or `name:<text>` keeps names containing it, `-<word>` drops them, `after:2h` / `before:3d` / `after:2026-12-01` filter by date modified, `sort:name|newest|oldest|size`, `group:prefix|day|folder|caption|none`. The user's own preferences apply first and your `query` adds to them; unknown terms are ignored and reported in the result.";
@@ -19,6 +21,8 @@ const COMPARE_HELP =
 
 const MARKS_HELP =
   "The user can mark images while looking (`p` pick, `x` reject, `1`-`5` stars, Space select); the result lists the picked, rejected and selected paths and the star ratings. `captions` (an array matched to `images` by position, or an object keyed by path) shows a line under the large image and on each tile. `actions` (up to 6 `{ name, label }`) makes Enter open a menu for the selected image; choosing one closes the carousel and the result reports that action and image.";
+
+const MODE_HELP = `\`mode: "album"\` does not open the carousel: it puts a still grid of the images (at most ${ALBUM_LIMIT}, with a line saying how many more) into the transcript and returns at once with the paths, for when the user should see the images but need not choose. The view rules apply to it. A carousel opened from a \`folder\` follows the folder while it is open: files added or removed appear within 2 seconds.`;
 
 /**
  * `image_carousel` tool: the agent chooses it when several images should be shown to the user
@@ -32,7 +36,7 @@ export default function imageCarousel(pi: ExtensionAPI): void {
     label: "Image carousel",
     description:
       "Show the user several images in the terminal, in one of five layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails), `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted) or `compare` (two images side by side). The user moves with the arrow keys and can switch layout with Tab or `v` and a letter. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). " +
-      `${QUERY_HELP} ${MARKS_HELP} ${COMPARE_HELP} ${preferenceSummary(loadPreferences())} ` +
+      `${QUERY_HELP} ${MARKS_HELP} ${COMPARE_HELP} ${MODE_HELP} ${preferenceSummary(loadPreferences())} ` +
       "Blocks until the user closes it, then reports the image and layout they ended on, with the view applied (from preferences, from you, from the user's keys).",
     promptSnippet: "Show several images to the user as a carousel, grid or before/after compare (spotlight, filmstrip, sidebar, grid, compare layouts)",
     promptGuidelines: [
@@ -40,6 +44,7 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       "Choose image_carousel's layout: `grid` to compare many images side by side, `filmstrip` or `sidebar` to inspect one image while keeping the others in view, `spotlight` for large images seen one at a time, `compare` with `pairs` for before/after images. Use the layout and grid size (`columns`, `rows`) the user asks for.",
     ],
     parameters: Type.Object({
+      mode: Type.Optional(Type.Union(MODES.map((m) => Type.Literal(m)), { description: "interactive (default): open the carousel and wait for the user; album: add a still grid of up to 12 images to the transcript and return at once" })),
       folder: Type.Optional(Type.String({ description: "Folder of images to show; default: the working directory" })),
       images: Type.Optional(Type.Array(Type.String(), { description: "Image file paths, shown in this order" })),
       layout: Type.Optional(Type.Union(LAYOUTS.map((l) => Type.Literal(l)), { description: "Starting layout; default spotlight" })),
@@ -60,12 +65,14 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       query: Type.Optional(Type.String({ description: "View rules for this call, e.g. `fix56d -debug after:2h sort:newest group:prefix`; added to the user's preferences" })),
     }),
     executionMode: "sequential",
+    renderResult: (result, _options, theme, context) => renderAlbumResult(result, theme, context.lastComponent),
 
-    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       let paths: string[];
       const pairs = resolvePairs(params.pairs, ctx.cwd);
+      const pairsOnly = pairs.length > 0 && !params.images?.length && !params.folder;
+      const listFolder = () => withPairImages(collectImages({ folder: params.folder, cwd: ctx.cwd }), pairs);
       try {
-        const pairsOnly = pairs.length > 0 && !params.images?.length && !params.folder;
         paths = withPairImages(pairsOnly ? [] : collectImages({ folder: params.folder, images: params.images, cwd: ctx.cwd }), pairs);
       } catch (error) {
         return { content: [{ type: "text", text: `Can't list images: ${error instanceof Error ? error.message : String(error)}` }], details: {} };
@@ -92,9 +99,18 @@ export default function imageCarousel(pi: ExtensionAPI): void {
           details: { paths: shown.paths, hidden, view: viewDetails(applied), preferencesNotice: loaded.notice },
         };
       }
+      if (params.mode === "album") {
+        const album = albumDetails(shown.paths, captions);
+        const more = album.more ? `, ${album.more} more not drawn` : "";
+        return {
+          content: [{ type: "text", text: `Showed an album of ${shown.paths.length} images in the transcript (${album.paths.length} drawn${more}); it does not wait for the user. Images:\n${shown.paths.join("\n")}\n${hiddenNote}\n${note}${appliedViewText(applied)}` }],
+          details: { album, paths: shown.paths, hidden, view: viewDetails(applied), preferencesNotice: loaded.notice },
+        };
+      }
+      let stopWatching = () => {};
       const result = await ctx.ui.custom<CarouselResult>(
-        (tui, theme, _kb, done) =>
-          new Carousel(shown.paths, theme, () => (tui as { terminal?: { rows?: number } }).terminal?.rows ?? 40, () => tui.requestRender(), done, {
+        (tui, theme, _kb, done) => {
+          const carousel = new Carousel(shown.paths, theme, () => (tui as { terminal?: { rows?: number } }).terminal?.rows ?? 40, () => tui.requestRender(), (r) => (stopWatching(), done(r)), {
             layout: applied.layout,
             grid: { columns: applied.columns, rows: applied.rows },
             sections: shown.sections,
@@ -104,7 +120,10 @@ export default function imageCarousel(pi: ExtensionAPI): void {
             pairs,
             write: (data) => (tui as { terminal?: { write?: (data: string) => void } }).terminal?.write?.(data),
             rules: { entries, preferences, agent, preferencesFile: loaded.path, folder: params.images?.length ? undefined : folder },
-          }),
+          });
+          if (!params.images?.length && !pairsOnly) stopWatching = watchImages(folder, listFolder, captions, (list) => carousel.relist(list), { signal });
+          return carousel;
+        },
       );
       const final = mergeView({ preferences: { query: applied.parts.preferences }, agent: { query: applied.parts.agent }, user: result.view ?? {} });
       return carouselAnswer({ listed: paths.length, shownPaths: shown.paths, result, final, preferencesNotice: loaded.notice });

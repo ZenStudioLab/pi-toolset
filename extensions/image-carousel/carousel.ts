@@ -12,6 +12,7 @@ import { fitGrid, gridPage, gridRows, gridShape, MIN_TILE_HEIGHT, moveInGrid, ne
 import { markBadge, markTotals } from "./marks.ts";
 import type { SaveTarget } from "./prefs.ts";
 import { ActionMenu, QueryField, SavePrompt, type ActionChoice, type Prompt } from "./prompts.ts";
+import type { ImageEntry } from "./query.ts";
 import { ShownImages } from "./shown.ts";
 import { NO_IMAGES_MATCH } from "./view.ts";
 import type { CarouselOptions, CarouselResult } from "./types.ts";
@@ -54,14 +55,7 @@ export class Carousel implements Component, Focusable {
   private readonly requestRender: () => void;
   private readonly done: (result: CarouselResult) => void;
 
-  constructor(
-    paths: string[],
-    theme: Theme,
-    screenRows: () => number,
-    requestRender: () => void,
-    done: (result: CarouselResult) => void,
-    options: CarouselOptions = {},
-  ) {
+  constructor(paths: string[], theme: Theme, screenRows: () => number, requestRender: () => void, done: (result: CarouselResult) => void, options: CarouselOptions = {}) {
     this.shown = new ShownImages(paths, theme, options);
     this.rules = options.rules;
     this.captions = options.captions ?? new Map();
@@ -71,10 +65,8 @@ export class Carousel implements Component, Focusable {
     this.requestRender = requestRender;
     this.done = done;
     this.lens = new Lens(options.pairs);
-    this.lensHost = { lens: this.lens, kitty: this.kitty, write: options.write, notify: (text) => {
-        this.notice = text;
-        this.requestRender();
-      }, paths: () => this.shown.paths, index: () => this.shown.index };
+    const notify = (text: string) => ((this.notice = text), this.requestRender());
+    this.lensHost = { lens: this.lens, kitty: this.kitty, write: options.write, notify, paths: () => this.shown.paths, index: () => this.shown.index };
     this.layout = options.layout ?? "spotlight";
     if (this.layout === "compare") this.shown.index = this.lens.pairTo(paths, 0) ?? 0;
     this.gridRequest = { ...options.grid };
@@ -93,6 +85,14 @@ export class Carousel implements Component, Focusable {
 
   invalidate(): void {
     this.shown.pictures.clear();
+  }
+
+  /** Live folder: shows the folder's new listing, keeping the selected image; a zoom of an image that left ends. */
+  relist(entries: ImageEntry[]): void {
+    const before = this.shown.path();
+    if (!this.shown.relist(entries)) return;
+    if (this.shown.path() !== before) this.lensHost.write?.(this.lens.endZoom());
+    this.requestRender();
   }
 
   render(width: number): string[] {

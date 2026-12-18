@@ -40,9 +40,9 @@ export interface CarouselResult {
 }
 
 /** What the user ended on, in the form the tool returns; optional fields are present only when they apply. */
-export function carouselResult(state: { index: number; layout: Layout; userView: ViewSettings; paths: string[]; openedPaths: string[]; marks: Marks }): CarouselResult {
+export function carouselResult(state: { index: number; layout: Layout; userView: ViewSettings; paths: string[]; openedPaths: string[]; markOrder?: string[]; marks: Marks }): CarouselResult {
   const listChanged = state.paths.length !== state.openedPaths.length || state.paths.some((p, i) => p !== state.openedPaths[i]);
-  const marks = state.marks.summary(state.openedPaths);
+  const marks = state.marks.summary(state.markOrder ?? state.openedPaths);
   return {
     index: state.index,
     layout: state.layout,
