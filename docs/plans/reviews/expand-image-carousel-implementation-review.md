@@ -261,3 +261,12 @@ PROPOSED_REVIEW_ACTION=PASS
 
 REVIEW_ACTION=PASS
 CONSENSUS_STATUS=APPROVED
+
+### Real-screen check, first pass (Herdr on the ThinkPad, 13:03, user idle)
+
+Screenshots (ignored): `temp/visual/realscreen/` (c1-c4 compare and swipe, z1-z4 spotlight zoom, a-* album). Run by the harnesses in their own Herdr spaces, closed after, the user's tab restored.
+- Swipe 50%: correct (left half of the first picture, right half of the second, no gap). Leaving swipe (c4) and leaving zoom (z4): whole pictures back, no stale picture.
+- Zoom 2x and 2x panned right: correct part shown.
+- BUG fixed (commit 783f622): at 70% the second picture almost vanished, because the divider was measured across the whole area while the pictures were narrower than it. The divider is now measured across the columns the two pictures cover; new test `lensblocks.test.ts` fails on the old code. 244/244 tests.
+- Open: the first draw in the harness (c1, z1) showed no picture until the first key; to be compared with a real Pi session, where the cell size is known before the tool opens.
+- Album scroll inconclusive: too much filler pushed the album off screen; rerun with less filler.
