@@ -38,6 +38,11 @@ fi
 
 echo "3/4 Run the carousel tests"
 cd "$REPO"
+if [ ! -d node_modules ]; then
+  echo "skipped: no node_modules here (the tests need 'npm install' in $REPO). Pi loads the extension without it."
+  echo "4/4 Done. Quit and restart Pi to load the carousel."
+  exit 0
+fi
 # Some system Node builds lack TypeScript support; fall back to the newest nvm Node that has it.
 if ! node -p "process.features.typescript" 2>/dev/null | grep -qv "^false$\|^undefined$"; then
   for n in $(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -rV); do
