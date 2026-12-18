@@ -224,3 +224,9 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=c3a5dd6
 - Wave 5; final gate reserved: 5.5.
 - A1: tasks 5.1, 5.4, and the album renderer code for 5.3 in both candidate forms (3-wide band and single-column fallback) behind one switch; owner worker (focus default).
 - A2: task 5.2 spike and 5.3 choice and check; owner Orchestrator (o-design), after A1; needs the real screen in Herdr.
+
+### Assignment results (wave 5, round 1)
+
+- A1 (tasks 5.1, 5.3 code, 5.4; worker): watch.ts (fs.watch, 300 ms debounce, 2-second poll, stops on stop() or abort), live relisting in shown.ts keeping the selected path; album.ts with both forms behind ALBUM_FORM (default "column"; "band" = rows of 3 with the canvas line technique, falling back to column below 12 cells per thumbnail); `mode` parameter; README live folders and album mode. 243/243 tests pass; tsc shows only the known whimsical-activity error. Headless `pi -p` with mode album returned at once with the paths and "Interactive display is not available here." Commit 94792d9.
+- Worker caveats accepted for now: band form drops a thumbnail shorter than 3 rows; an abort while the carousel is open stops only the watcher; result wording "The user's own query narrowed the view" is unchanged when a live change altered the list.
+- A2 (5.2 spike, 5.3 choice): print-mode layout of both forms over the 109 `.playwright-mcp` images looks right (band: 3 per row with names under them; column: one thumbnail and name per row). NOT done: the real-screen scroll test in Herdr (user active on the ThinkPad at 08:55). Until it runs, the album keeps the "column" default, the form that does not depend on Pi tracking more than one picture per line; 5.2 and 5.3 stay open.
