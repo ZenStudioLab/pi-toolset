@@ -48,14 +48,15 @@ export function collectImages({ folder, images, cwd }: CollectInput): string[] {
   });
 }
 
-/** The files' modification time and size, for the view rules; a file that vanished gets zeros. */
-export function describeImages(paths: string[]): ImageEntry[] {
+/** The files' modification time, size and caption, for the view rules; a file that vanished gets zeros. */
+export function describeImages(paths: string[], captions: ReadonlyMap<string, string> = new Map()): ImageEntry[] {
   return paths.map((path) => {
+    const caption = captions.get(path);
     try {
       const s = statSync(path);
-      return { path, mtimeMs: s.mtimeMs, size: s.size };
+      return { path, mtimeMs: s.mtimeMs, size: s.size, ...(caption ? { caption } : {}) };
     } catch {
-      return { path, mtimeMs: 0, size: 0 };
+      return { path, mtimeMs: 0, size: 0, ...(caption ? { caption } : {}) };
     }
   });
 }

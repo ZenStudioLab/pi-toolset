@@ -1,5 +1,5 @@
 import { Key, matchesKey } from "@earendil-works/pi-tui";
-import { LAYOUTS, type Direction, type Layout } from "./layout.ts";
+import type { Direction, Layout } from "./layout.ts";
 
 /** What a key press asks the carousel to do. */
 export type CarouselAction =
@@ -9,29 +9,63 @@ export type CarouselAction =
   | { type: "page"; step: -1 | 1 }
   | { type: "layout"; layout: Layout }
   | { type: "nextLayout" }
+  | { type: "previousLayout" }
+  | { type: "layoutPicker" }
+  | { type: "cancelLayoutPicker" }
   | { type: "resizeGrid"; step: -1 | 1 }
+  | { type: "pick" }
+  | { type: "reject" }
+  | { type: "stars"; value: number }
+  | { type: "select" }
+  | { type: "actionMenu" }
   | { type: "query" }
   | { type: "save" }
   | { type: "close" };
 
-/** The action for the key `data` in `layout`, or undefined when the key does nothing there. */
-export function keyAction(data: string, layout: Layout): CarouselAction | undefined {
+/** What decides a key's meaning besides the key itself. */
+export interface KeyState {
+  layout: Layout;
+  /** The agent gave actions, so Enter opens their menu. */
+  actions: boolean;
+  /** `v` was pressed: the next key names a layout. */
+  layoutPicker: boolean;
+}
+
+/** The key after `v` for each layout (`s` is taken by spotlight, so sidebar uses `b`). */
+export const LAYOUT_LETTERS: Readonly<Record<Layout, string>> = { spotlight: "s", filmstrip: "f", sidebar: "b", grid: "g" };
+
+/**
+ * The action for the key `data` in `state`, or undefined when the key does nothing there. While the
+ * layout picker is open every key is taken by it: a layout letter chooses, any other key cancels.
+ */
+export function keyAction(data: string, state: KeyState): CarouselAction | undefined {
+  const { layout } = state;
+  if (state.layoutPicker) {
+    const chosen = (Object.keys(LAYOUT_LETTERS) as Layout[]).find((l) => LAYOUT_LETTERS[l] === data);
+    return chosen ? { type: "layout", layout: chosen } : { type: "cancelLayoutPicker" };
+  }
   const grid = layout === "grid";
+  const vertical = grid || layout === "sidebar";
   if (matchesKey(data, Key.left) || data === "h") return { type: "move", direction: "left" };
   if (matchesKey(data, Key.right) || data === "l") return { type: "move", direction: "right" };
-  if ((matchesKey(data, Key.up) || data === "k") && (grid || layout === "sidebar")) return { type: "move", direction: "up" };
-  if ((matchesKey(data, Key.down) || data === "j") && (grid || layout === "sidebar")) return { type: "move", direction: "down" };
+  if ((matchesKey(data, Key.up) || data === "k") && vertical) return { type: "move", direction: "up" };
+  if ((matchesKey(data, Key.down) || data === "j") && vertical) return { type: "move", direction: "down" };
   if (matchesKey(data, Key.home)) return { type: "first" };
   if (matchesKey(data, Key.end)) return { type: "last" };
   if (grid && matchesKey(data, Key.pageUp)) return { type: "page", step: -1 };
   if (grid && matchesKey(data, Key.pageDown)) return { type: "page", step: 1 };
-  if (grid && matchesKey(data, Key.enter)) return { type: "layout", layout: "spotlight" };
-  if (data >= "1" && data <= String(LAYOUTS.length)) return { type: "layout", layout: LAYOUTS[Number(data) - 1]! };
+  if (matchesKey(data, Key.shift("tab"))) return { type: "previousLayout" };
   if (matchesKey(data, Key.tab)) return { type: "nextLayout" };
+  if (data === "v") return { type: "layoutPicker" };
+  if (data === "p") return { type: "pick" };
+  if (data === "x") return { type: "reject" };
+  if (data >= "0" && data <= "5" && data.length === 1) return { type: "stars", value: Number(data) };
+  if (data === " ") return { type: "select" };
+  if (matchesKey(data, Key.enter)) return state.actions ? { type: "actionMenu" } : grid ? { type: "layout", layout: "spotlight" } : undefined;
   if (grid && (data === "+" || data === "=")) return { type: "resizeGrid", step: 1 };
   if (grid && data === "-") return { type: "resizeGrid", step: -1 };
   if (data === "/") return { type: "query" };
   if (data === "S") return { type: "save" };
-  if (matchesKey(data, Key.escape) || matchesKey(data, Key.enter) || data === "q") return { type: "close" };
+  if (matchesKey(data, Key.escape) || data === "q") return { type: "close" };
   return undefined;
 }

@@ -2,9 +2,10 @@ import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { fit, hjoin, textBlock, vjoin, type Block } from "./canvas.ts";
-import { gridPage, gridRows, MIN_TILE_HEIGHT, MIN_TILE_WIDTH, windowStart, type GridShape } from "./layout.ts";
+import { gridPage, gridRows, MIN_TILE_HEIGHT, MIN_TILE_WIDTH, windowStart, type GridShape, type Layout } from "./layout.ts";
 import { centered, pictureBlock, type PictureCache } from "./picture.ts";
-import type { Section } from "./query.ts";
+import { markBadge } from "./marks.ts";
+import type { MarkLookup, Section } from "./query.ts";
 
 /** What the renderers need to know: the images, the selection and how pictures are drawn. */
 export interface LayoutView {
@@ -16,13 +17,49 @@ export interface LayoutView {
   /** Several images on screen at once need the Kitty graphics protocol. */
   kitty: boolean;
   pictures: PictureCache;
+  marks: MarkLookup;
+  /** Captions by path. */
+  captions: ReadonlyMap<string, string>;
 }
 
-/** The selected image, as large as the area allows. */
+/**
+ * The selected image, as large as the area allows. When any image has a caption, the last line
+ * is kept for the selected image's caption, so the picture does not change size between images.
+ */
 export function spotlight(view: LayoutView, width: number, height: number): Block | string[] {
-  if (view.kitty) return pictureBlock(view.pictures, view.theme, view.index, width, height);
-  const pic = view.pictures.sized(view.index, width, height);
-  return typeof pic === "string" ? [view.theme.fg("warning", truncateToWidth(pic, width))] : [...pic.render(width)];
+  if (view.kitty) return pictureWithCaption(view, width, height);
+  const captioned = view.captions.size > 0;
+  const caption = captioned ? [captionLine(view, view.index, width)] : [];
+  const pic = view.pictures.sized(view.index, width, Math.max(1, height - caption.length));
+  return typeof pic === "string" ? [view.theme.fg("warning", truncateToWidth(pic, width)), ...caption] : [...pic.render(width), ...caption];
+}
+
+/** The selected picture as a Kitty placement, with the caption line under it when captions are in use. */
+function pictureWithCaption(view: LayoutView, width: number, height: number): Block {
+  if (!view.captions.size) return pictureBlock(view.pictures, view.theme, view.index, width, height);
+  return vjoin([pictureBlock(view.pictures, view.theme, view.index, width, Math.max(1, height - 1)), textBlock(width, [captionLine(view, view.index, width)])]);
+}
+
+/** The caption of image `i` on one line, cut to `width`; empty when it has none. */
+function captionLine(view: LayoutView, i: number, width: number): string {
+  const text = view.captions.get(view.paths[i]!);
+  return text ? view.theme.fg("muted", truncateToWidth(text, width, "…")) : "";
+}
+
+/** The images of `layout` between the header and the lines under them, `height` rows in all. */
+export function drawLayout(layout: Layout, view: LayoutView, width: number, height: number, shape: GridShape): (Block | string[])[] {
+  switch (layout) {
+    case "spotlight": {
+      const bar = view.paths.length > 1;
+      return [spotlight(view, width, height - (bar ? 1 : 0)), ...(bar ? [[truncateToWidth(dotBar(view), width)]] : [])];
+    }
+    case "filmstrip":
+      return filmstrip(view, width, height);
+    case "sidebar":
+      return view.kitty ? [sidebar(view, width, height)] : filmstrip(view, width, height);
+    case "grid":
+      return [grid(view, width, height, shape)];
+  }
 }
 
 const MAX_DOTS = 60;
@@ -53,7 +90,8 @@ export function sidebar(view: LayoutView, width: number, height: number): Block 
   const count = Math.max(1, Math.min(view.paths.length, Math.floor(height / thumbH)));
   const start = windowStart(view.index, view.paths.length, count);
   const column = vjoin(range(start, start + count).map((i) => tile(view, i, sideW, thumbH, sectionStartingAt(view, i))));
-  return hjoin([pictureBlock(view.pictures, view.theme, view.index, width - sideW - 1, height), textBlock(1, [], height), column]);
+  const main = pictureWithCaption(view, width - sideW - 1, height);
+  return hjoin([main, textBlock(1, [], height), column]);
 }
 
 /**
@@ -88,8 +126,9 @@ function sectionStartingAt(view: LayoutView, i: number): Section | undefined {
 }
 
 /**
- * A bordered tile: the picture (or, without Kitty, the name) inside, the name on the bottom edge.
- * A tile that begins `section` carries a marker with its title on the top edge.
+ * A bordered tile: the picture (or, without Kitty, the name) inside, the caption (else the name) on
+ * the bottom edge and the image's marks at the right end of the top edge. A tile that begins
+ * `section` carries a marker with its title at the left end of the top edge.
  */
 function tile(view: LayoutView, i: number, width: number, height: number, section?: Section): Block {
   const t = view.theme;
@@ -98,10 +137,12 @@ function tile(view: LayoutView, i: number, width: number, height: number, sectio
   const innerW = Math.max(1, width - 2);
   const innerH = Math.max(1, height - 2);
   const inner = view.kitty ? pictureBlock(view.pictures, t, i, innerW, innerH) : textBlock(innerW, centered(t.fg("muted", basename(view.paths[i]!)), innerW, innerH));
-  const label = truncateToWidth(` ${i + 1} ${basename(view.paths[i]!)} `, Math.max(0, innerW - 1), "…");
+  const label = truncateToWidth(` ${i + 1} ${view.captions.get(view.paths[i]!) ?? basename(view.paths[i]!)} `, Math.max(0, innerW - 1), "…");
   const bottom = edge("└─") + t.fg(on ? "accent" : "muted", label) + edge("─".repeat(Math.max(0, innerW - 1 - visibleWidth(label))) + "┘");
-  const mark = section ? truncateToWidth(`▌${section.title} `, innerW, "…") : "";
-  const top = edge("┌") + t.fg("accent", mark) + edge("─".repeat(innerW - visibleWidth(mark)) + "┐");
+  const badge = markBadge(view.marks, view.paths[i]!);
+  const badgeText = badge ? truncateToWidth(` ${badge} `, innerW, "") : "";
+  const mark = section ? truncateToWidth(`▌${section.title} `, Math.max(0, innerW - visibleWidth(badgeText)), "…") : "";
+  const top = edge("┌") + t.fg("accent", mark) + edge("─".repeat(Math.max(0, innerW - visibleWidth(mark) - visibleWidth(badgeText)))) + t.fg("warning", badgeText) + edge("┐");
   const lines = [top, ...inner.lines.map((l) => edge("│") + l + edge("│")), bottom];
   return { width, lines: lines.map((l) => fit(l, width)), placements: inner.placements.map((p) => ({ ...p, row: p.row + 1, col: p.col + 1 })) };
 }

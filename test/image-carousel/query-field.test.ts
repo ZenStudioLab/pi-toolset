@@ -92,7 +92,7 @@ test("S saves the current view as a rule for the folder and keeps the other rule
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(OTHER_RULES));
   const view = carousel();
-  type(view, "/top\r4S");
+  type(view, "/top\rvgS");
   assert.ok(view.render(100).some((line) => line.includes("this folder")));
   type(view, "f");
   const saved = JSON.parse(readFileSync(file, "utf8"));

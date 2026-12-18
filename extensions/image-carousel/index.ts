@@ -1,14 +1,20 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { Carousel, type CarouselResult } from "./carousel.ts";
+import { captionMap } from "./captions.ts";
 import { collectImages, describeImages } from "./images.ts";
 import { LAYOUTS } from "./layout.ts";
 import { loadPreferences, preferencesPath, preferredView, shownFolder } from "./prefs.ts";
-import { appliedViewText, preferenceSummary, viewDetails } from "./result.ts";
+import { appliedViewText, carouselAnswer, preferenceSummary, viewDetails } from "./result.ts";
 import { buildView, mergeView, NO_IMAGES_MATCH } from "./view.ts";
 
 const QUERY_HELP =
   "`query` narrows and orders the images with space-separated terms: a word or `name:<text>` keeps names containing it, `-<word>` drops them, `after:2h` / `before:3d` / `after:2026-12-01` filter by date modified, `sort:name|newest|oldest|size`, `group:prefix|day|folder|caption|none`. The user's own preferences apply first and your `query` adds to them; unknown terms are ignored and reported in the result.";
+
+const MAX_ACTIONS = 6;
+
+const MARKS_HELP =
+  "The user can mark images while looking (`p` pick, `x` reject, `1`-`5` stars, Space select); the result lists the picked, rejected and selected paths and the star ratings. `captions` (an array matched to `images` by position, or an object keyed by path) shows a line under the large image and on each tile. `actions` (up to 6 `{ name, label }`) makes Enter open a menu for the selected image; choosing one closes the carousel and the result reports that action and image.";
 
 /**
  * `image_carousel` tool: the agent chooses it when several images should be shown to the user
@@ -21,8 +27,8 @@ export default function imageCarousel(pi: ExtensionAPI): void {
     name: "image_carousel",
     label: "Image carousel",
     description:
-      "Show the user several images in the terminal, in one of four layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails) or `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted). The user moves with the arrow keys and can switch layout with 1-4 or Tab. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). " +
-      `${QUERY_HELP} ${preferenceSummary(loadPreferences())} ` +
+      "Show the user several images in the terminal, in one of four layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails) or `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted). The user moves with the arrow keys and can switch layout with Tab or `v` and a letter. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). " +
+      `${QUERY_HELP} ${MARKS_HELP} ${preferenceSummary(loadPreferences())} ` +
       "Blocks until the user closes it, then reports the image and layout they ended on, with the view applied (from preferences, from you, from the user's keys).",
     promptSnippet: "Show several images to the user as a carousel or grid (spotlight, filmstrip, sidebar, grid layouts)",
     promptGuidelines: [
@@ -35,6 +41,17 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       layout: Type.Optional(Type.Union(LAYOUTS.map((l) => Type.Literal(l)), { description: "Starting layout; default spotlight" })),
       columns: Type.Optional(Type.Integer({ minimum: 1, maximum: 12, description: "Grid layout: tiles per row" })),
       rows: Type.Optional(Type.Integer({ minimum: 1, maximum: 12, description: "Grid layout: rows of tiles per page" })),
+      captions: Type.Optional(
+        Type.Union([Type.Array(Type.String()), Type.Record(Type.String(), Type.String())], {
+          description: "Short text shown under the large image and on its tile: an array matched to the images by position, or an object keyed by image path",
+        }),
+      ),
+      actions: Type.Optional(
+        Type.Array(Type.Object({ name: Type.String({ description: "Returned to you when the user chooses it" }), label: Type.String({ description: "Shown to the user in the menu" }) }), {
+          maxItems: MAX_ACTIONS,
+          description: "Up to 6 things the user can do with an image: Enter opens this menu; the choice closes the carousel and is returned with the image",
+        }),
+      ),
       query: Type.Optional(Type.String({ description: "View rules for this call, e.g. `fix56d -debug after:2h sort:newest group:prefix`; added to the user's preferences" })),
     }),
     executionMode: "sequential",
@@ -53,7 +70,9 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       const agent = { query: params.query, layout: params.layout, columns: params.columns, rows: params.rows };
       const applied = mergeView({ preferences, agent, user: {} });
       const note = loaded.notice ? `${loaded.notice}\n` : "";
-      const entries = describeImages(paths);
+      const captions = captionMap(params.captions, params.images?.length ? params.images : paths, ctx.cwd);
+      const actions = (params.actions ?? []).filter((a) => a.name.trim()).slice(0, MAX_ACTIONS);
+      const entries = describeImages(paths, captions);
       const shown = buildView(entries, applied);
       if (!shown) {
         return { content: [{ type: "text", text: `${NO_IMAGES_MATCH}: the view hides all ${paths.length} images.\n${note}${appliedViewText(applied)}` }], details: { listed: paths.length, view: viewDetails(applied), preferencesNotice: loaded.notice } };
@@ -73,20 +92,13 @@ export default function imageCarousel(pi: ExtensionAPI): void {
             grid: { columns: applied.columns, rows: applied.rows },
             sections: shown.sections,
             ignored: applied.ignored,
+            captions,
+            actions,
             rules: { entries, preferences, agent, preferencesFile: loaded.path, folder: params.images?.length ? undefined : folder },
           }),
       );
-      const finalPaths = result.paths ?? shown.paths;
       const final = mergeView({ preferences: { query: applied.parts.preferences }, agent: { query: applied.parts.agent }, user: result.view ?? {} });
-      return {
-        content: [
-          {
-            type: "text",
-            text: `Showed ${finalPaths.length} images; the user closed the carousel in the ${result.layout} layout on ${finalPaths[result.index]} (${result.index + 1} of ${finalPaths.length}).${result.paths ? ` The user's own query narrowed the view from ${paths.length} listed images.` : hiddenNote}\n${note}${appliedViewText(final)}`,
-          },
-        ],
-        details: { paths: finalPaths, hidden: paths.length - finalPaths.length, lastIndex: result.index, layout: result.layout, view: viewDetails(final), preferencesNotice: loaded.notice },
-      };
+      return carouselAnswer({ listed: paths.length, shownPaths: shown.paths, result, final, preferencesNotice: loaded.notice });
     },
   });
 }

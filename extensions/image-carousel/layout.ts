@@ -21,6 +21,10 @@ export function nextLayout(layout: Layout): Layout {
   return LAYOUTS[(LAYOUTS.indexOf(layout) + 1) % LAYOUTS.length]!;
 }
 
+export function previousLayout(layout: Layout): Layout {
+  return LAYOUTS[(LAYOUTS.indexOf(layout) + LAYOUTS.length - 1) % LAYOUTS.length]!;
+}
+
 /**
  * The grid for `count` images: the requested columns and rows when given (a missing one is
  * derived from the other), otherwise a near-square grid of up to AUTO_GRID_MAX tiles

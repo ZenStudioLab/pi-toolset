@@ -53,15 +53,16 @@ export function mergeView(sources: ViewSources): AppliedView {
 
 /**
  * The shown list for `entries` under `applied`. The image at `selectedPath` stays selected when it
- * is still shown, otherwise the first image is. Returns undefined when no image matches, so the
+ * is still shown, otherwise the first image is; with `keepSelected` it is shown even when the filters
+ * would drop it (marking an image under a mark filter). Returns undefined when no image matches, so the
  * caller can keep its previous view.
  */
 export function buildView(
   entries: ImageEntry[],
   applied: AppliedView,
-  options: { selectedPath?: string; marks?: MarkLookup; now?: number } = {},
+  options: { selectedPath?: string; marks?: MarkLookup; now?: number; keepSelected?: boolean } = {},
 ): ShownView | undefined {
-  const { entries: shown, sections } = applyQuery(entries, applied.query, { marks: options.marks, now: options.now });
+  const { entries: shown, sections } = applyQuery(entries, applied.query, { marks: options.marks, now: options.now, keepPath: options.keepSelected ? options.selectedPath : undefined });
   if (!shown.length) return undefined;
   const at = options.selectedPath === undefined ? -1 : shown.findIndex((e) => e.path === options.selectedPath);
   return { entries: shown, paths: shown.map((e) => e.path), sections, sectionStarts: sections.map((s) => s.start), index: Math.max(0, at) };

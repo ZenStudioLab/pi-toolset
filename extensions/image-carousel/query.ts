@@ -71,6 +71,11 @@ export function parseQuery(text: string): Query {
   return query;
 }
 
+/** True when the query has a term that depends on the marks, so marking an image can change what shows. */
+export function usesMarks(query: Query): boolean {
+  return query.keep.some((term) => term.kind === "mark" || term.kind === "stars");
+}
+
 /** Combines queries in order: filters add up, the last `sort:` and `group:` win. */
 export function mergeQueries(queries: Query[]): Query {
   const merged = emptyQuery();
@@ -84,10 +89,13 @@ export function mergeQueries(queries: Query[]): Query {
   return merged;
 }
 
-/** Filters, sorts and groups `entries`; without a `sort:` term the input order is kept. */
-export function applyQuery(entries: ImageEntry[], query: Query, options: { marks?: MarkLookup; now?: number } = {}): QueryResult {
+/**
+ * Filters, sorts and groups `entries`; without a `sort:` term the input order is kept. The image at
+ * `keepPath` stays in even when the filters would drop it.
+ */
+export function applyQuery(entries: ImageEntry[], query: Query, options: { marks?: MarkLookup; now?: number; keepPath?: string } = {}): QueryResult {
   const now = options.now ?? Date.now();
-  const kept = entries.filter((e) => matches(e, query, options.marks, now));
+  const kept = entries.filter((e) => e.path === options.keepPath || matches(e, query, options.marks, now));
   const sorted = query.sort ? sortEntries(kept, query.sort) : kept;
   return query.group && query.group !== "none" ? groupEntries(sorted, query.group) : { entries: sorted, sections: [] };
 }

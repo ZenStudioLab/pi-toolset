@@ -1,6 +1,6 @@
 import { savePreferences, type SaveTarget, type ViewSettings } from "./prefs.ts";
 import type { SaveChoice } from "./prompts.ts";
-import type { ImageEntry } from "./query.ts";
+import { usesMarks, type ImageEntry, type MarkLookup } from "./query.ts";
 import { buildView, mergeView, type AppliedView, type ShownView } from "./view.ts";
 import type { GridShape, Layout } from "./layout.ts";
 
@@ -21,16 +21,35 @@ export function baseQuery(rules: CarouselRules): string {
   return mergeView({ preferences: rules.preferences, agent: rules.agent, user: {} }).queryText;
 }
 
+/** A rebuilt view: the user's settings, the merged view and the list it shows. */
+export interface RebuiltView {
+  user: ViewSettings;
+  applied: AppliedView;
+  shown: ShownView;
+}
+
 /**
  * The view after the user sets their query to `text`, with `selectedPath` kept selected when it is
  * still shown. Undefined when nothing matches, so the caller keeps what it has.
  */
-export function applyUserQuery(rules: CarouselRules, userView: ViewSettings, text: string, selectedPath: string | undefined): { user: ViewSettings; applied: AppliedView; shown: ShownView } | undefined {
+export function applyUserQuery(rules: CarouselRules, userView: ViewSettings, text: string, selectedPath: string | undefined, marks?: MarkLookup): RebuiltView | undefined {
   const { query: _replaced, ...rest } = userView;
-  const user: ViewSettings = text.trim() ? { ...rest, query: text.trim() } : rest;
-  const applied = mergeView({ preferences: rules.preferences, agent: rules.agent, user });
-  const shown = buildView(rules.entries, applied, { selectedPath });
-  return shown && { user, applied, shown };
+  return rebuildView(rules, text.trim() ? { ...rest, query: text.trim() } : rest, selectedPath, marks);
+}
+
+/**
+ * The shown list for `userView`, with mark terms evaluated against `marks`. `keepSelected` keeps
+ * `selectedPath` shown even when a mark term would now drop it. Undefined when nothing matches.
+ */
+export function rebuildView(rules: CarouselRules, userView: ViewSettings, selectedPath: string | undefined, marks?: MarkLookup, keepSelected = false): RebuiltView | undefined {
+  const applied = mergeView({ preferences: rules.preferences, agent: rules.agent, user: userView });
+  const shown = buildView(rules.entries, applied, { selectedPath, marks, keepSelected });
+  return shown && { user: userView, applied, shown };
+}
+
+/** True when the view's query has mark terms (`picked`, `stars>=3`), so marking an image can change the list. */
+export function usesMarkTerms(rules: CarouselRules, userView: ViewSettings): boolean {
+  return usesMarks(mergeView({ preferences: rules.preferences, agent: rules.agent, user: userView }).query);
 }
 
 /** What is on screen as one view: the query in effect, the layout and, in the grid, the size asked for. */

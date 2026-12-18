@@ -53,7 +53,27 @@ Adds an `image_carousel` tool the agent can choose when you should look through 
 - `sidebar`: a large image beside a column of thumbnails;
 - `grid`: equal tiles, `columns` × `rows` per page (automatic when omitted: 4 → 2×2, 6 → 3×2, 9 → 3×3, up to 4×3).
 
-Ask the agent for a layout or grid size ("show them as a 3×2 grid") and it passes it on. While looking, switch with `1`-`4` or Tab, move with the arrow keys (also `h`/`j`/`k`/`l`), page the grid with PgUp/PgDn, press Enter on a tile to spotlight it, change the grid size with `+`/`-`, and close with Esc or `q`. The agent is told which image and layout you ended on. Showing several images at once needs a terminal with the Kitty graphics protocol (Ghostty, Kitty, WezTerm, Herdr); elsewhere thumbnails and tiles show file names. It needs an interactive session; elsewhere it returns the list of paths. Not loaded by default: add `-e extensions/image-carousel/index.ts` or list it in the package's `pi.extensions`.
+Ask the agent for a layout or grid size ("show them as a 3×2 grid") and it passes it on. Showing several images at once needs a terminal with the Kitty graphics protocol (Ghostty, Kitty, WezTerm, Herdr); elsewhere thumbnails and tiles show file names. It needs an interactive session; elsewhere it returns the list of paths. Not loaded by default: add `-e extensions/image-carousel/index.ts` or list it in the package's `pi.extensions`.
+
+**Keys.** The line under the images always lists the keys that work now.
+
+| Keys | Action |
+| --- | --- |
+| `←`/`→`, `h`/`l` | previous/next image (wraps at the ends) |
+| `↑`/`↓`, `k`/`j` | grid row, or sidebar thumbnail |
+| `Home`/`End`, `PgUp`/`PgDn` | first/last image; grid page |
+| `Tab`/`Shift+Tab`, `v` then `s`/`f`/`b`/`g` | next/previous layout; spotlight, filmstrip, sidebar (`b` for the bar, since `s` is spotlight), grid |
+| `p`, `x`, `1`-`5`, `0`, `Space` | pick, reject, star rating, clear stars, select |
+| `Enter` | action menu when the agent gave actions, otherwise open the grid tile in spotlight |
+| `/`, `S` | query field, save view |
+| `+`/`=`, `-` | grid: more or fewer tiles per row and column |
+| `Esc`, `q` | close (or leave the `v` layout letter, a menu, the query field or the save prompt first) |
+
+Two keys changed from earlier versions: `1`-`4` no longer switch layouts (digits are star ratings now; use `Tab` or `v` and a letter), and `Enter` no longer closes the carousel outside the grid (close with `Esc` or `q`).
+
+**Marks.** Mark the selected image with `p` (picked), `x` (rejected; picked and rejected exclude each other), `1`-`5` (stars, `0` clears) and `Space` (selected). Marks show on the image's tile or thumbnail (`✓` picked, `✗` rejected, `★4` stars, `◆` selected) and in the header, which also totals them, and they last only for that carousel. When you close it the agent is told the picked, rejected and selected paths and the star ratings by path; images without marks are not listed. The marks also work as query terms (`picked`, `stars>=4`, below): with such a filter on, an image you just marked stays shown until you move.
+
+**Captions and actions.** The agent can pass `captions` (an array matched to its `images` by position, or an object keyed by path). A caption shows on one line under the large image and on the bottom edge of the image's tile or thumbnail, cut to fit, and `group:caption` groups by it. The agent can also pass up to 6 `actions` (each a `name` for the agent and a `label` for you): `Enter` then opens a menu inside the carousel for the selected image (`↑`/`↓` and `Enter`, or the action's number), and choosing one closes the carousel and tells the agent the action and the image. `Esc` closes only the menu.
 
 **View rules.** The agent can pass a `query` that narrows, orders and groups the images, and you can keep standing preferences. A query is space-separated terms, matched without regard to case:
 

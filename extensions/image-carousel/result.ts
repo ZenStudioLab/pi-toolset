@@ -1,3 +1,6 @@
+import type { CarouselResult } from "./types.ts";
+import type { ActionChoice } from "./prompts.ts";
+import { isSummaryEmpty, type MarkSummary } from "./marks.ts";
 import type { FolderRule, LoadedPreferences } from "./prefs.ts";
 import type { AppliedView } from "./view.ts";
 
@@ -40,6 +43,61 @@ export function appliedViewText(view: AppliedView): string {
   ];
   if (view.ignored.length) lines.push(`Ignored terms (not understood): ${view.ignored.join(" ")}`);
   return lines.join("\n");
+}
+
+/** What the user marked and chose, as structured fields for `details`; every mark list is present, empty when unused. */
+export interface AnswerDetails extends MarkSummary {
+  /** Name of the action that ended the carousel, with the path of the image it was chosen for. */
+  action?: string;
+  image?: string;
+}
+
+/** What the tool needs to answer after the user closed the carousel. */
+export interface AnswerInput {
+  /** Images listed before any view rule. */
+  listed: number;
+  /** Paths the carousel opened with, after the agent's and the preferences' rules. */
+  shownPaths: string[];
+  result: CarouselResult;
+  /** The view in effect at close. */
+  final: AppliedView;
+  preferencesNotice?: string;
+}
+
+/** The tool result for an interactive carousel: text for the agent and the same data in `details`. */
+export function carouselAnswer(input: AnswerInput): { content: { type: "text"; text: string }[]; details: Record<string, unknown> } {
+  const { result, final, listed } = input;
+  const paths = result.paths ?? input.shownPaths;
+  const image = paths[result.index]!;
+  const hidden = listed - input.shownPaths.length;
+  const hiddenNote = hidden ? ` ${hidden} of ${listed} listed images were hidden by the view.` : "";
+  const how = result.action ? `chose the action \`${result.action.name}\`, which closed the carousel,` : "closed the carousel";
+  const head = `Showed ${paths.length} images; the user ${how} in the ${result.layout} layout on ${image} (${result.index + 1} of ${paths.length}).${result.paths ? ` The user's own query narrowed the view from ${listed} listed images.` : hiddenNote}`;
+  const text = [head, ...answerText(result.marks, result.action, image), `${input.preferencesNotice ? `${input.preferencesNotice}\n` : ""}${appliedViewText(final)}`].join("\n");
+  return {
+    content: [{ type: "text", text }],
+    details: { paths, hidden: listed - paths.length, lastIndex: result.index, layout: result.layout, view: viewDetails(final), preferencesNotice: input.preferencesNotice, ...answerDetails(result.marks, result.action, image) },
+  };
+}
+
+function answerDetails(marks: MarkSummary | undefined, action: ActionChoice | undefined, image: string): AnswerDetails {
+  return { picked: [], rejected: [], selected: [], stars: {}, ...marks, ...(action ? { action: action.name, image } : {}) };
+}
+
+/** The lines that tell the agent what the user marked and chose; images without marks are not listed. */
+function answerText(marks: MarkSummary | undefined, action: ActionChoice | undefined, image: string): string[] {
+  const lines: string[] = [];
+  if (action) lines.push(`Action chosen: \`${action.name}\` (${action.label}) on ${image}`);
+  if (!marks || isSummaryEmpty(marks)) return lines;
+  const group = (title: string, paths: string[]) => {
+    if (paths.length) lines.push(`${title} (${paths.length}):`, ...paths.map((p) => `- ${p}`));
+  };
+  group("Picked", marks.picked);
+  group("Rejected", marks.rejected);
+  group("Selected", marks.selected);
+  const rated = Object.entries(marks.stars);
+  if (rated.length) lines.push(`Star ratings (${rated.length}):`, ...rated.map(([path, stars]) => `- ${stars} stars: ${path}`));
+  return lines;
 }
 
 /** One paragraph for the tool description: which preferences were in effect when the session loaded. */

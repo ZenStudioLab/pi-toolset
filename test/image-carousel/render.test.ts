@@ -55,10 +55,11 @@ test("Right moves to the next image and Escape closes with the index and layout"
   assert.deepEqual(result, { index: 1, layout: "filmstrip" });
 });
 
-test("a layout key changes the layout that Escape reports", () => {
+test("v and a layout letter change the layout that Escape reports", () => {
   let result: CarouselResult | undefined;
   const view = carousel("spotlight", (r) => (result = r));
-  view.handleInput("4");
+  view.handleInput("v");
+  view.handleInput("g");
   view.handleInput("\x1b");
   assert.deepEqual(result, { index: 0, layout: "grid", view: { layout: "grid" } });
 });
