@@ -41,11 +41,11 @@ Owners: **Orchestrator** owns the ADR, spec corrections, decisions, every task m
 
 ## 5. Wave 5 - Live folder and album mode
 
-- [ ] 5.1 Add the live-folder watcher in `images.ts` (`fs.watch`, 2-second re-list fallback, 300 ms debounce, stop on close or abort); verify with a test that adds and removes files in a temporary folder and sees the list change within 2 seconds, and that nothing keeps running after close. Owner: worker.
+- [x] 5.1 Add the live-folder watcher in `images.ts` (`fs.watch`, 2-second re-list fallback, 300 ms debounce, stop on close or abort); verify with a test that adds and removes files in a temporary folder and sees the list change within 2 seconds, and that nothing keeps running after close. Owner: worker.
 - [ ] 5.2 Album spike: render a 3-wide band of thumbnails as a tool result in Pi's transcript and scroll it partly off screen in Herdr; record in the review log whether the grid band or the single-column fallback is used, with annotated screenshots. Owner: Orchestrator (o-design).
 - [ ] 5.3 Add `mode: "album"` and the `album.ts` result renderer in the form 5.2 chose (at most 12 thumbnails, "N more" line, view rules applied); verify with a render test and a headless `pi -p` call that returns at once. Owner: Orchestrator (o-design).
-- [ ] 5.4 Update the README for live folders and album mode; verify the documented `mode` values match the parameter schema. Owner: worker.
-- [ ] 5.5 Wave 5 Oracle review gate (advisory only): the web Oracle `web:grok/expert` reviews the completed wave as a whole, not each task. The orchestrator reconciles every finding and alone decides `PASS`, `PATCH`, `REBUILD` or `HUMAN_DECISION`; at most four Oracle rounds and one rebuild per wave sequence; a terminal action is checked against the latest candidate revision and the frozen wave boundary.
+- [x] 5.4 Update the README for live folders and album mode; verify the documented `mode` values match the parameter schema. Owner: worker.
+- [x] 5.5 Wave 5 Oracle review gate (advisory only): the web Oracle `web:grok/expert` reviews the completed wave as a whole, not each task. The orchestrator reconciles every finding and alone decides `PASS`, `PATCH`, `REBUILD` or `HUMAN_DECISION`; at most four Oracle rounds and one rebuild per wave sequence; a terminal action is checked against the latest candidate revision and the frozen wave boundary.
 
 ## 6. Integration
 

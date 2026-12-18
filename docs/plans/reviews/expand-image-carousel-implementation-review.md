@@ -230,3 +230,34 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=c3a5dd6
 - A1 (tasks 5.1, 5.3 code, 5.4; worker): watch.ts (fs.watch, 300 ms debounce, 2-second poll, stops on stop() or abort), live relisting in shown.ts keeping the selected path; album.ts with both forms behind ALBUM_FORM (default "column"; "band" = rows of 3 with the canvas line technique, falling back to column below 12 cells per thumbnail); `mode` parameter; README live folders and album mode. 243/243 tests pass; tsc shows only the known whimsical-activity error. Headless `pi -p` with mode album returned at once with the paths and "Interactive display is not available here." Commit 94792d9.
 - Worker caveats accepted for now: band form drops a thumbnail shorter than 3 rows; an abort while the carousel is open stops only the watcher; result wording "The user's own query narrowed the view" is unchanged when a live change altered the list.
 - A2 (5.2 spike, 5.3 choice): print-mode layout of both forms over the 109 `.playwright-mcp` images looks right (band: 3 per row with names under them; column: one thumbnail and name per row). NOT done: the real-screen scroll test in Herdr (user active on the ThinkPad at 08:55). Until it runs, the album keeps the "column" default, the form that does not depend on Pi tracking more than one picture per line; 5.2 and 5.3 stay open.
+
+## Round 1 - Oracle Review
+
+Source: web:grok/expert, chat https://grok.com/c/9f5f7425-8da8-4896-ba57-e6a0550ff282 (reply cut mid-word; the continuation finished it). Both parts verbatim:
+
+### Part 1
+Round 1 - Oracle Review
+
+Gate 5.5 advisory review of completed wave 5 (A1 worker 5.1/5.3 code/5.4; A2 album spike 5.2 pending). 243/243 tests pass; ALBUM_FORM remains "column".
+
+P3 album band-form spike
+family: verification
+severity: P3
+in-scope: yes
+evidence: review log “the album spike on a real screen (5.2) is not done yet … album keeps the ‘column’ form”; album.ts AL
+
+### Part 2
+
+BUM_FORM: AlbumForm = "column"` and bandRows (3-wide) unused until spike; design.md “If Pi crops or drops the second and third images of a band incorrectly, the album falls back to one thumbnail per band row”.
+DEFERRED_REASON: column form uses only the single-image path already verified; albumDetails limits to 12, emits “N more”, applies view rules, returns immediately, and print-mode sentence is unchanged; full band-form Herdr check deferred as noted.
+
+No P0/P1/P2. Live folder uses fs.watch + 300 ms debounce + 2 s poll, stops on close (done callback) and abort (signal), keeps selection or nearest, applies view rules to new files, ignores images-list/pairs-only carousels. Album matches spec (non-blocking, ≤12 + “N more”, view rules, captions, print-mode path). Waves 1–4 keys, marks, query/S, compare/zoom/swipe and preferences remain. Resource cleanup and selection-keeping covered by tests.
+
+PROPOSED_REVIEW_ACTION=PASS
+
+### Caller Assessment
+
+- verification / album band-form spike (P3): ACCEPT_NONBLOCKING for the code. Tasks 5.2 and 5.3 stay unchecked until the real-screen scroll test in Herdr; if the band form shows correctly the orchestrator switches ALBUM_FORM to "band" in one line, otherwise "column" stays and is recorded.
+
+REVIEW_ACTION=PASS
+CONSENSUS_STATUS=APPROVED
