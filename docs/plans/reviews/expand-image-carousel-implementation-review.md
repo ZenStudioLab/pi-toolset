@@ -214,3 +214,13 @@ PROPOSED_REVIEW_ACTION=PASS
 
 REVIEW_ACTION=PASS
 CONSENSUS_STATUS=APPROVED
+
+## Wave 5 Review Sequence
+
+WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=c3a5dd6
+
+## Round 1 - Implementation Assignments
+
+- Wave 5; final gate reserved: 5.5.
+- A1: tasks 5.1, 5.4, and the album renderer code for 5.3 in both candidate forms (3-wide band and single-column fallback) behind one switch; owner worker (focus default).
+- A2: task 5.2 spike and 5.3 choice and check; owner Orchestrator (o-design), after A1; needs the real screen in Herdr.
