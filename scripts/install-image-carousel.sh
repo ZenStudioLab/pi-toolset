@@ -39,9 +39,9 @@ fi
 echo "3/4 Run the carousel tests"
 cd "$REPO"
 # Some system Node builds lack TypeScript support; fall back to the newest nvm Node that has it.
-if ! node --experimental-strip-types -e 0 2>/dev/null; then
+if ! node -p "process.features.typescript" 2>/dev/null | grep -qv "^false$\|^undefined$"; then
   for n in $(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -rV); do
-    if "$n/node" --experimental-strip-types -e 0 2>/dev/null; then export PATH="$n:$PATH"; break; fi
+    if "$n/node" -p "process.features.typescript" 2>/dev/null | grep -qv "^false$\|^undefined$"; then export PATH="$n:$PATH"; break; fi
   done
 fi
 node --experimental-strip-types --no-warnings --test --test-reporter=tap test/image-carousel/*.test.ts > /tmp/image-carousel-test.log 2>&1 \
