@@ -270,3 +270,11 @@ Screenshots (ignored): `temp/visual/realscreen/` (c1-c4 compare and swipe, z1-z4
 - BUG fixed (commit 783f622): at 70% the second picture almost vanished, because the divider was measured across the whole area while the pictures were narrower than it. The divider is now measured across the columns the two pictures cover; new test `lensblocks.test.ts` fails on the old code. 244/244 tests.
 - Open: the first draw in the harness (c1, z1) showed no picture until the first key; to be compared with a real Pi session, where the cell size is known before the tool opens.
 - Album scroll inconclusive: too much filler pushed the album off screen; rerun with less filler.
+
+### Real-screen check, second and third passes (Herdr on the ThinkPad, user idle; final integration)
+
+Annotated report images (ignored): `temp/visual/report/` (1-swipe, 2-zoom, 3-pi-session, 4-album-band, 5-album-column); raw shots in `temp/visual/realscreen2/` and `realscreen3/`. Each run used its own Herdr space, closed after, the user's tab restored.
+- Task 4.3: swipe after fix 783f622 cuts both pictures at 50% and 60%; leaving swipe and zoom leaves no stale picture. The blank first draw seen earlier happens only in the bare harness (no cell-size reply before the first render); in the real Pi session the grid showed pictures at once.
+- Task 5.2/5.3 (album spike in a real Pi session): the 3-wide band misplaced its second and third thumbnails (shifted up, or blank), so the album keeps the single column (`ALBUM_FORM = "column"`): thumbnails beside names, "18 more", and pushing it off screen leaves nothing behind. Herdr's scroll command did not scroll Pi's view back, so scrolling back into the album was not seen. README, tool description, spec and design.md now say one thumbnail per row.
+- Task 6.1 (real Pi session, temporary preferences with a `**/.playwright-mcp` folder rule): the carousel opened as the rule's 3×2 grid grouped by prefix; the user's `/` query `rank2` narrowed 30 to 12; pick and 3 stars marked; `v c` compare, swipe, Esc, close. The agent quoted the pick, the 3 stars and the three-part view. BUG fixed (commit 4102379): the agent guessed the opening layout ("default spotlight"); the result now names it. `npm run check` stops only at the known unrelated whimsical-activity type error; the 244 carousel tests pass.
+- Not done: a Ghostty check (no Ghostty here).

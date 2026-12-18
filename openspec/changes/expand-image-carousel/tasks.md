@@ -35,18 +35,18 @@ Owners: **Orchestrator** owns the ADR, spec corrections, decisions, every task m
 
 - [x] 4.1 Add source-rectangle placements in `picture.ts` (one self-contained transmission and placement per line under a stable id with `x,y,w,h,c,r`, delete ids on leaving zoom or swipe and on close) and pure helpers for zoom rectangles, panning clamps and swipe splits; verify with tests on the rectangle math and the generated placement controls. Owner: worker.
 - [x] 4.2 Add the info line (pixel size, file size, date modified), `o` (detached system opener, no shell) and `y` (OSC 52 through the terminal writer) with notices on failure; verify with tests on the opener argument list and the OSC 52 sequence. Owner: worker.
-- [ ] 4.3 Add the `compare` layout with `pairs`, swipe and zoom rendering; verify in Herdr with annotated screenshots of a before/after pair, swipe at two divider positions, and 2x zoom panned right, and that leaving zoom or swipe leaves no stale picture. Owner: Orchestrator (o-design).
+- [x] 4.3 Add the `compare` layout with `pairs`, swipe and zoom rendering; verify in Herdr with annotated screenshots of a before/after pair, swipe at two divider positions, and 2x zoom panned right, and that leaving zoom or swipe leaves no stale picture. Owner: Orchestrator (o-design).
 - [x] 4.4 Update the README for compare, swipe, zoom, info, open and copy; verify the documented keys match `keys.ts`. Owner: worker.
 - [x] 4.5 Wave 4 Oracle review gate (advisory only): the web Oracle `web:grok/expert` reviews the completed wave as a whole, not each task. The orchestrator reconciles every finding and alone decides `PASS`, `PATCH`, `REBUILD` or `HUMAN_DECISION`; at most four Oracle rounds and one rebuild per wave sequence; a terminal action is checked against the latest candidate revision and the frozen wave boundary.
 
 ## 5. Wave 5 - Live folder and album mode
 
 - [x] 5.1 Add the live-folder watcher in `images.ts` (`fs.watch`, 2-second re-list fallback, 300 ms debounce, stop on close or abort); verify with a test that adds and removes files in a temporary folder and sees the list change within 2 seconds, and that nothing keeps running after close. Owner: worker.
-- [ ] 5.2 Album spike: render a 3-wide band of thumbnails as a tool result in Pi's transcript and scroll it partly off screen in Herdr; record in the review log whether the grid band or the single-column fallback is used, with annotated screenshots. Owner: Orchestrator (o-design).
-- [ ] 5.3 Add `mode: "album"` and the `album.ts` result renderer in the form 5.2 chose (at most 12 thumbnails, "N more" line, view rules applied); verify with a render test and a headless `pi -p` call that returns at once. Owner: Orchestrator (o-design).
+- [x] 5.2 Album spike: render a 3-wide band of thumbnails as a tool result in Pi's transcript and scroll it partly off screen in Herdr; record in the review log whether the grid band or the single-column fallback is used, with annotated screenshots. Owner: Orchestrator (o-design).
+- [x] 5.3 Add `mode: "album"` and the `album.ts` result renderer in the form 5.2 chose (at most 12 thumbnails, "N more" line, view rules applied); verify with a render test and a headless `pi -p` call that returns at once. Owner: Orchestrator (o-design).
 - [x] 5.4 Update the README for live folders and album mode; verify the documented `mode` values match the parameter schema. Owner: worker.
 - [x] 5.5 Wave 5 Oracle review gate (advisory only): the web Oracle `web:grok/expert` reviews the completed wave as a whole, not each task. The orchestrator reconciles every finding and alone decides `PASS`, `PATCH`, `REBUILD` or `HUMAN_DECISION`; at most four Oracle rounds and one rebuild per wave sequence; a terminal action is checked against the latest candidate revision and the frozen wave boundary.
 
 ## 6. Integration
 
-- [ ] 6.1 Run `npm run check` and an end-to-end session in Herdr where the agent shows `.playwright-mcp` with a folder preference applied, the user filters, marks, compares and closes; verify the agent's reply quotes the marks and the applied view, with annotated screenshots kept under an ignored folder. Owner: Orchestrator (o-design).
+- [x] 6.1 Run `npm run check` and an end-to-end session in Herdr where the agent shows `.playwright-mcp` with a folder preference applied, the user filters, marks, compares and closes; verify the agent's reply quotes the marks and the applied view, with annotated screenshots kept under an ignored folder. Owner: Orchestrator (o-design).

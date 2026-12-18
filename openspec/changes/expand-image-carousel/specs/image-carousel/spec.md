@@ -20,11 +20,11 @@ The `image_carousel` tool SHALL show either the files listed in `images`, in the
 
 ### Requirement: Interactive and album modes
 
-The tool SHALL accept `mode` of `interactive` (default) or `album`. Interactive mode SHALL open the carousel and return only after the user closes it. Album mode SHALL add a still grid of the images (at most 12, with a line saying how many more there are) to the transcript and SHALL return at once with the list of paths. Outside an interactive terminal session, both modes SHALL return the list of paths and say interactive display is not available.
+The tool SHALL accept `mode` of `interactive` (default) or `album`. Interactive mode SHALL open the carousel and return only after the user closes it. Album mode SHALL add still thumbnails of the images, one per row beside its name (at most 12, with a line saying how many more there are) to the transcript and SHALL return at once with the list of paths. Outside an interactive terminal session, both modes SHALL return the list of paths and say interactive display is not available.
 
 #### Scenario: Album does not block
 - **WHEN** the agent calls the tool with `mode: "album"` and 30 images
-- **THEN** the transcript shows a grid of 12 images and the text "18 more", and the agent receives the result without waiting for the user
+- **THEN** the transcript shows 12 thumbnails and the text "18 more", and the agent receives the result without waiting for the user
 
 #### Scenario: Print mode
 - **WHEN** the tool runs in a non-interactive session

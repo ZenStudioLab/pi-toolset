@@ -22,7 +22,7 @@ const COMPARE_HELP =
 const MARKS_HELP =
   "The user can mark images while looking (`p` pick, `x` reject, `1`-`5` stars, Space select); the result lists the picked, rejected and selected paths and the star ratings. `captions` (an array matched to `images` by position, or an object keyed by path) shows a line under the large image and on each tile. `actions` (up to 6 `{ name, label }`) makes Enter open a menu for the selected image; choosing one closes the carousel and the result reports that action and image.";
 
-const MODE_HELP = `\`mode: "album"\` does not open the carousel: it puts a still grid of the images (at most ${ALBUM_LIMIT}, with a line saying how many more) into the transcript and returns at once with the paths, for when the user should see the images but need not choose. The view rules apply to it. A carousel opened from a \`folder\` follows the folder while it is open: files added or removed appear within 2 seconds.`;
+const MODE_HELP = `\`mode: "album"\` does not open the carousel: it puts still thumbnails of the images, one per row beside its name (at most ${ALBUM_LIMIT}, with a line saying how many more) into the transcript and returns at once with the paths, for when the user should see the images but need not choose. The view rules apply to it. A carousel opened from a \`folder\` follows the folder while it is open: files added or removed appear within 2 seconds.`;
 
 /**
  * `image_carousel` tool: the agent chooses it when several images should be shown to the user
@@ -44,7 +44,7 @@ export default function imageCarousel(pi: ExtensionAPI): void {
       "Choose image_carousel's layout: `grid` to compare many images side by side, `filmstrip` or `sidebar` to inspect one image while keeping the others in view, `spotlight` for large images seen one at a time, `compare` with `pairs` for before/after images. Use the layout and grid size (`columns`, `rows`) the user asks for.",
     ],
     parameters: Type.Object({
-      mode: Type.Optional(Type.Union(MODES.map((m) => Type.Literal(m)), { description: "interactive (default): open the carousel and wait for the user; album: add a still grid of up to 12 images to the transcript and return at once" })),
+      mode: Type.Optional(Type.Union(MODES.map((m) => Type.Literal(m)), { description: "interactive (default): open the carousel and wait for the user; album: add still thumbnails of up to 12 images, one per row, to the transcript and return at once" })),
       folder: Type.Optional(Type.String({ description: "Folder of images to show; default: the working directory" })),
       images: Type.Optional(Type.Array(Type.String(), { description: "Image file paths, shown in this order" })),
       layout: Type.Optional(Type.Union(LAYOUTS.map((l) => Type.Literal(l)), { description: "Starting layout; default spotlight" })),

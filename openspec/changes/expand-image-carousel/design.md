@@ -100,7 +100,7 @@ While a folder carousel is open, `images.ts` watches the folder with `fs.watch` 
 
 ### Album mode
 
-`mode: "album"` returns at once with `details.album` (paths, captions, applied view). A tool `renderResult` draws up to 12 images as a grid of thumbnails at most 12 rows tall per band, using the same `canvas.ts` blocks, with a trailing "N more" line. Album thumbnails are fixed in the transcript: their placement must survive scrolling, so wave 1 starts with a spike (task 1.2) that renders a 3-wide band in Pi's transcript and scrolls it partly off screen. If Pi crops or drops the second and third images of a band incorrectly, the album falls back to one thumbnail per band row (a single column of small thumbnails), which uses only the plain single-image path Pi already crops correctly.
+`mode: "album"` returns at once with `details.album` (paths, captions, applied view). A tool `renderResult` draws up to 12 images as a grid of thumbnails at most 12 rows tall per band, using the same `canvas.ts` blocks, with a trailing "N more" line. Album thumbnails are fixed in the transcript: their placement must survive scrolling, so a spike (task 5.2) renders a 3-wide band in Pi's transcript and scrolls it partly off screen. If Pi crops or drops the second and third images of a band incorrectly, the album falls back to one thumbnail per band row (a single column of small thumbnails), which uses only the plain single-image path Pi already crops correctly. Outcome (task 5.2, Herdr, real Pi session): the band misplaced its second and third thumbnails (shifted up or blank), so the album uses the single column (`ALBUM_FORM = "column"`).
 
 ### Key map
 
