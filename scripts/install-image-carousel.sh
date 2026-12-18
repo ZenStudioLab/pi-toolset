@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Install and test the image_carousel Pi extension on this machine.
+# Safe to re-run: it only fast-forwards the repository and edits nothing else but the
+# extension list in ~/.pi/agent/settings.json (adds the carousel line if it is missing).
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SETTINGS="${PI_SETTINGS:-$HOME/.pi/agent/settings.json}"
+EXT="$REPO/extensions/image-carousel/index.ts"
+
+echo "1/4 Update $REPO"
+git -C "$REPO" fetch -q origin
+git -C "$REPO" merge --ff-only -q '@{u}' || { echo "Cannot fast-forward (local commits?). Stop."; exit 1; }
+git -C "$REPO" log --oneline -1
+
+echo "2/4 Register the extension in $SETTINGS"
+if [ ! -f "$SETTINGS" ]; then
+  echo "No settings file at $SETTINGS; is Pi installed here?"; exit 1
+fi
+if grep -qF "$EXT" "$SETTINGS"; then
+  echo "already registered"
+else
+  EXT="$EXT" SETTINGS="$SETTINGS" node -e '
+    const fs = require("fs");
+    const file = process.env.SETTINGS;
+    const s = JSON.parse(fs.readFileSync(file, "utf8"));
+    s.extensions = [...(s.extensions || []), process.env.EXT];
+    fs.writeFileSync(file, JSON.stringify(s, null, 2) + "\n");
+  '
+  echo "added"
+fi
+
+echo "3/4 Run the carousel tests"
+cd "$REPO"
+node --experimental-strip-types --no-warnings --test test/image-carousel/*.test.ts 2>&1 | grep -E '^ℹ (tests|pass|fail)'
+
+echo "4/4 Done. Quit and restart Pi, then ask:"
+echo '  "Show me the images in <folder> in a carousel."'
+echo '  Keys: arrows move, Tab layout, / filter, p pick, x reject, 1-5 stars, z zoom, w swipe, i info, Enter actions, Esc close.'
