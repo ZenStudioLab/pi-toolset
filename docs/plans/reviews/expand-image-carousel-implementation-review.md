@@ -117,3 +117,13 @@ PROPOSED_REVIEW_ACTION=PASS
 CORRECTION: openspec/changes/expand-image-carousel/specs/image-carousel-view-rules/spec.md Live filtering wording aligned with the implemented field.
 REVIEW_ACTION=PASS
 CONSENSUS_STATUS=APPROVED
+
+## Wave 3 Review Sequence
+
+WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=3f71675
+
+## Round 1 - Implementation Assignments
+
+- Wave 3; final gate reserved: 3.6.
+- A1: tasks 3.1, 3.2, 3.3, 3.4 (code), 3.5; owner worker (focus default); files: extensions/image-carousel/*, test/image-carousel/*, README.md Image Carousel section, temp/visual harness (ignored).
+- A2: task 3.4 check; owner Orchestrator (o-design), after A1.
