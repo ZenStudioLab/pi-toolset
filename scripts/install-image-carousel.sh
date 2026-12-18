@@ -32,7 +32,9 @@ fi
 
 echo "3/4 Run the carousel tests"
 cd "$REPO"
-node --experimental-strip-types --no-warnings --test test/image-carousel/*.test.ts 2>&1 | grep -E '^ℹ (tests|pass|fail)'
+node --experimental-strip-types --no-warnings --test --test-reporter=tap test/image-carousel/*.test.ts > /tmp/image-carousel-test.log 2>&1 \
+  || { grep -E '^not ok' /tmp/image-carousel-test.log | head; echo "TESTS FAILED (full log: /tmp/image-carousel-test.log)"; exit 1; }
+grep -E '^# (tests|pass|fail)' /tmp/image-carousel-test.log
 
 echo "4/4 Done. Quit and restart Pi, then ask:"
 echo '  "Show me the images in <folder> in a carousel."'
