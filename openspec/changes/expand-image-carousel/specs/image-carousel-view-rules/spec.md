@@ -39,7 +39,7 @@ Several keep terms SHALL all have to match. A later `sort:` or `group:` term SHA
 
 ### Requirement: Live filtering
 
-Pressing `/` in the carousel SHALL open a one-line query field prefilled with the query in effect; Enter SHALL apply it and Esc SHALL cancel without change. Applying a query that keeps no images SHALL leave the previous view in place and show "No images match". The selected image SHALL stay selected when it is still shown, otherwise the first image SHALL be selected.
+Pressing `/` in the carousel SHALL open a one-line query field prefilled with the user's own query, with the part already applied by preferences and the agent shown beside it, so the whole query in effect is visible; Enter SHALL apply it and Esc SHALL cancel without change. Applying a query that keeps no images SHALL leave the previous view in place and show "No images match". The selected image SHALL stay selected when it is still shown, otherwise the first image SHALL be selected.
 
 #### Scenario: Narrowing while looking
 - **WHEN** the user presses `/`, types `de` and presses Enter in a folder of 109 screenshots

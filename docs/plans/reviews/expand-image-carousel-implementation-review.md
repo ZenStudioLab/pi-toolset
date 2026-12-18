@@ -81,3 +81,39 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=bdb7e71
 - Three sends in the same chat each returned a reply that Grok ended mid-sentence (532, 915 and 333 characters; the page holds only that text and shows "finished responding"). No reply contained a PROPOSED_REVIEW_ACTION line, so no Oracle section is recorded for this round.
 - The one finding received: live-query-prefill-mismatch (P2), the `/` field prefills only the user's part (`this.userView.query`) while the spec says "prefilled with the query in effect". Orchestrator note: the field also receives `baseQuery(rules)`; to be reconciled once a complete review exists.
 - Gate 2.7 is not consumed. Waiting on the user's choice of how to complete it.
+
+## Round 1 - Oracle Review
+
+Source: web:grok/expert, fresh chat https://grok.com/c/9f5f7425-8da8-4896-ba57-e6a0550ff282 (the long review chat kept cutting replies off; the fresh chat cut the first part at 560 characters and gave the rest after "continue"). Both parts verbatim:
+
+### Part 1
+Gate 2.7 advisory review of completed wave 2 (A1 worker 2.1–2.4/2.6; A2 orchestrator 2.5). 64/64 tests pass; terminal checks covered headings, / narrow, S save.
+
+P3 query-prefill wording
+family: spec-match
+severity: P3
+in-scope: yes
+evidence: carousel.ts new QueryField(..., this.userView.query ?? "", baseQuery(rules), ...) and README “prefilled with your own query; the terms you type are added to what preferences and the agent already apply”; spec says “prefilled with the query in effect”.
+SUGGESTED_CORRECTION: none required
+
+### Part 2
+
+P3 Kitty picture placement
+family: verification
+severity: P3
+in-scope: yes
+evidence: review log “NOT checked on a real Kitty screen … picture placement with headings moves to the final integration check”; layouts.ts grid subtracts heading lines from tile height and filmstrip/sidebar mark section starts.
+DEFERRED_REASON: render tests already assert width, single image header per line, and heading/marker text; full Kitty placement deferred to final integration as noted.
+
+No P0/P1/P2. Preference writes occur only on explicit user S then f/d, are atomic, preserve other rules/unknown keys, and are never performed by the agent. Override order (defaults → longest-pattern preferences → agent → user keys), filter combination, and last-wins sort/group/layout/columns/rows match specs and tests. Wave-1 keys/rendering preserved except additive / and S.
+
+PROPOSED_REVIEW_ACTION=PASS
+
+### Caller Assessment
+
+- spec-match / query-prefill wording (P3): ACCEPT_NONBLOCKING. The field already shows "already applied: <preferences and agent part>" beside the user's editable part (prompts.ts line 41), so the query in effect is visible. Fix applied to the owning artifact: the view-rules spec's Live filtering requirement now states this behaviour. No code change.
+- verification / Kitty picture placement (P3): ACCEPT_NONBLOCKING, deferred to the final integration check as already recorded.
+
+CORRECTION: openspec/changes/expand-image-carousel/specs/image-carousel-view-rules/spec.md Live filtering wording aligned with the implemented field.
+REVIEW_ACTION=PASS
+CONSENSUS_STATUS=APPROVED
