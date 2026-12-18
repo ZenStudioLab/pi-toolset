@@ -127,3 +127,8 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=3f71675
 - Wave 3; final gate reserved: 3.6.
 - A1: tasks 3.1, 3.2, 3.3, 3.4 (code), 3.5; owner worker (focus default); files: extensions/image-carousel/*, test/image-carousel/*, README.md Image Carousel section, temp/visual harness (ignored).
 - A2: task 3.4 check; owner Orchestrator (o-design), after A1.
+
+### Assignment results (wave 3, round 1)
+
+- A1 (tasks 3.1, 3.2, 3.3, 3.4 code, 3.5; worker): marks.ts, captions.ts, chrome.ts, types.ts; new key map in keys.ts (state object, `v` picker); captions and actions parameters; carouselAnswer in result.ts; README keys, marks, captions, actions; tests. 140/140 tests pass; tsc shows only the known whimsical-activity error. Headless `pi -p` accepted array and object captions plus actions and rejected 7 actions ("at most 6"). Worker decision accepted by the orchestrator: layout letters `v s` spotlight, `v f` filmstrip, `v b` sidebar, `v g` grid (the spec fixes only `v f`), kept in one table LAYOUT_LETTERS. Commit 70df8e3.
+- A2 (task 3.4 check, orchestrator): NOT done in Herdr, because the user was active on the ThinkPad (idle 0.6 s at 08:16). Checked as text instead: a 3x2 grid over the 109 `.playwright-mcp` images after `p right x right 4 right 2` shows ✓, ✗, ★4 and ★2 badges on tile corners, captions "Zoomed score view" and "Browser raster preview" on tile edges, and header totals "marked ✓1 ✗1 ★2"; spotlight shows the caption under the image and Enter opens the two-item action menu; in a hidden 120x40 terminal, `p`, Right, `3`, Enter, Down, Enter closed the carousel with `action: use`, picked ave-maria-zoom.png and 3 stars on image 2. The real-screen look of marks, captions and the menu moves to the final integration check.
