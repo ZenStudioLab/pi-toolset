@@ -33,11 +33,11 @@ Owners: **Orchestrator** owns the ADR, spec corrections, decisions, every task m
 
 ## 4. Wave 4 - Compare, swipe, zoom, info, open and copy
 
-- [ ] 4.1 Add source-rectangle placements in `picture.ts` (one self-contained transmission and placement per line under a stable id with `x,y,w,h,c,r`, delete ids on leaving zoom or swipe and on close) and pure helpers for zoom rectangles, panning clamps and swipe splits; verify with tests on the rectangle math and the generated placement controls. Owner: worker.
-- [ ] 4.2 Add the info line (pixel size, file size, date modified), `o` (detached system opener, no shell) and `y` (OSC 52 through the terminal writer) with notices on failure; verify with tests on the opener argument list and the OSC 52 sequence. Owner: worker.
+- [x] 4.1 Add source-rectangle placements in `picture.ts` (one self-contained transmission and placement per line under a stable id with `x,y,w,h,c,r`, delete ids on leaving zoom or swipe and on close) and pure helpers for zoom rectangles, panning clamps and swipe splits; verify with tests on the rectangle math and the generated placement controls. Owner: worker.
+- [x] 4.2 Add the info line (pixel size, file size, date modified), `o` (detached system opener, no shell) and `y` (OSC 52 through the terminal writer) with notices on failure; verify with tests on the opener argument list and the OSC 52 sequence. Owner: worker.
 - [ ] 4.3 Add the `compare` layout with `pairs`, swipe and zoom rendering; verify in Herdr with annotated screenshots of a before/after pair, swipe at two divider positions, and 2x zoom panned right, and that leaving zoom or swipe leaves no stale picture. Owner: Orchestrator (o-design).
-- [ ] 4.4 Update the README for compare, swipe, zoom, info, open and copy; verify the documented keys match `keys.ts`. Owner: worker.
-- [ ] 4.5 Wave 4 Oracle review gate (advisory only): the web Oracle `web:grok/expert` reviews the completed wave as a whole, not each task. The orchestrator reconciles every finding and alone decides `PASS`, `PATCH`, `REBUILD` or `HUMAN_DECISION`; at most four Oracle rounds and one rebuild per wave sequence; a terminal action is checked against the latest candidate revision and the frozen wave boundary.
+- [x] 4.4 Update the README for compare, swipe, zoom, info, open and copy; verify the documented keys match `keys.ts`. Owner: worker.
+- [x] 4.5 Wave 4 Oracle review gate (advisory only): the web Oracle `web:grok/expert` reviews the completed wave as a whole, not each task. The orchestrator reconciles every finding and alone decides `PASS`, `PATCH`, `REBUILD` or `HUMAN_DECISION`; at most four Oracle rounds and one rebuild per wave sequence; a terminal action is checked against the latest candidate revision and the frozen wave boundary.
 
 ## 5. Wave 5 - Live folder and album mode
 

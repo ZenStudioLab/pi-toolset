@@ -184,3 +184,33 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=3b12cae
 
 - A1 (tasks 4.1, 4.2, 4.3 code, 4.4; worker): rects.ts, kitty.ts, lensblocks.ts, compare.ts, lens.ts, lensactions.ts, external.ts, info.ts, pairs.ts, shown.ts (shown-list state moved out of carousel.ts, now 298 lines); README; tests. 222/222 tests pass; tsc shows only the known whimsical-activity error. Worker decisions accepted: paired images are appended to the list (only pairs when no images/folder); selection is the pair's first image; swipe divider in tenths, 0-10, start 5, each image fitted on its own and cut at the divider column; zoom resets on selection, layout or query change; Esc and `q` leave zoom or swipe before closing; `z` only in spotlight, filmstrip, sidebar and `w` only in compare. Pi renderer evidence (pi-tui 1.10.0 tui-main-screen.js parseKittyImageHeader, deleteChangedKittyImages, terminal-image.js deleteKittyImage `a=d,d=I`) recorded; design.md, ADR-0011 and task 4.1 wording amended to the self-contained transmission per line. Commit 05c8291.
 - A2 (task 4.3 check, orchestrator): placement check in print mode only. A before/after pair in compare shows two whole pictures side by side; `w` gives swipe 50% with source rectangles left x=0 w=607 and right x=608 w=582; `w right right` gives swipe 70% (left w=1073 of 1533, right x=1114 since the two images differ in shape and are cut at the same screen column); `w esc` returns to two whole pictures; spotlight `z right` gives one placement x=889 y=311 w=1185 h=623 at 2x panned right. NOT done: the real-screen check in Herdr (user active on the ThinkPad at 08:16 and 08:41), including that leaving zoom or swipe leaves no stale picture. Task 4.3 stays open until that check is done.
+
+## Round 1 - Oracle Review
+
+Source: web:grok/expert, chat https://grok.com/c/9f5f7425-8da8-4896-ba57-e6a0550ff282 (reply cut after the first finding's evidence; the continuation finished it). Both parts verbatim:
+
+### Part 1
+Round 1 - Oracle Review
+
+Gate 4.5 advisory review of completed wave 4 (A1 worker 4.1–4.4; A2 orchestrator print-mode check). 222/222 tests pass; placement design amended to self-contained a=T+rect per redraw.
+
+P3 real-screen Kitty verification
+family: verification
+severity: P3
+in-scope: yes
+evidence: review log “NOT done: the real-screen check in Herdr … including that leaving zoom or swipe leaves no stale picture. Task 4.3 stays open”;
+
+### Part 2
+
+DEFERRED_REASON: rectangle math, swipe splits (including differently shaped images), id delete on leave/close, and key routing (Esc/q leave zoom/swipe first; arrows pan or move divider) are unit-tested; print-mode placements confirmed; full Herdr stale-picture and visual check deferred as noted.
+
+No P0/P1/P2. Zoom 1x/2x/4x + pan clamps, swipe tenths (0–10) with exact cover of source pixels, compare pairs (or selected+next), info line, detached o (no shell) and y (OSC 52) match specs and design.md (amended). Waves 1–3 keys, marks, query/S and view rules remain. Opener argument list and OSC sequence covered by tests.
+
+PROPOSED_REVIEW_ACTION=PASS
+
+### Caller Assessment
+
+- verification / real-screen Kitty check (P3): ACCEPT_NONBLOCKING for the code. Task 4.3 stays unchecked until the orchestrator's real-screen check in Herdr (compare pair, swipe at two divider positions, 2x zoom panned right, no stale picture after leaving zoom or swipe), done when the user is away from the ThinkPad or in the final integration check.
+
+REVIEW_ACTION=PASS
+CONSENSUS_STATUS=APPROVED
