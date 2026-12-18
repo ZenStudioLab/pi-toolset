@@ -132,3 +132,36 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=3f71675
 
 - A1 (tasks 3.1, 3.2, 3.3, 3.4 code, 3.5; worker): marks.ts, captions.ts, chrome.ts, types.ts; new key map in keys.ts (state object, `v` picker); captions and actions parameters; carouselAnswer in result.ts; README keys, marks, captions, actions; tests. 140/140 tests pass; tsc shows only the known whimsical-activity error. Headless `pi -p` accepted array and object captions plus actions and rejected 7 actions ("at most 6"). Worker decision accepted by the orchestrator: layout letters `v s` spotlight, `v f` filmstrip, `v b` sidebar, `v g` grid (the spec fixes only `v f`), kept in one table LAYOUT_LETTERS. Commit 70df8e3.
 - A2 (task 3.4 check, orchestrator): NOT done in Herdr, because the user was active on the ThinkPad (idle 0.6 s at 08:16). Checked as text instead: a 3x2 grid over the 109 `.playwright-mcp` images after `p right x right 4 right 2` shows ✓, ✗, ★4 and ★2 badges on tile corners, captions "Zoomed score view" and "Browser raster preview" on tile edges, and header totals "marked ✓1 ✗1 ★2"; spotlight shows the caption under the image and Enter opens the two-item action menu; in a hidden 120x40 terminal, `p`, Right, `3`, Enter, Down, Enter closed the carousel with `action: use`, picked ave-maria-zoom.png and 3 stars on image 2. The real-screen look of marks, captions and the menu moves to the final integration check.
+
+## Round 1 - Oracle Review
+
+Source: web:grok/expert, chat https://grok.com/c/9f5f7425-8da8-4896-ba57-e6a0550ff282. The first part stopped after "P3 visual"; the continuation gave the rest but skipped that block's body. Both parts verbatim:
+
+### Part 1
+Round 1 - Oracle Review
+
+Gate 3.6 advisory review of completed wave 3 (A1 worker 3.1–3.3/3.5 + 3.4 code; A2 orchestrator 3.4 text/hidden-terminal check). 140/140 tests pass; layout letters v s/v f/v b/v g accepted.
+
+P3 sidebar layout letter
+family: spec-match
+severity: P3
+in-scope: yes
+evidence: spec “v followed by the layout's first letter”; review log “layout letters v s spotlight, v f filmstrip, v b sidebar, v g grid (the spec fixes only v f)”; chrome.ts LAYOUT_LETTERS and helpLine.
+SUGGESTED_CORRECTION: none required—s conflicts with spotlight, b for “bar” is the practical choice already accepted by orchestrator; scenario only requires v f.
+
+P3 visual
+
+### Part 2
+
+No P0/P1/P2. Pick/reject exclusivity, mark filters keeping the image until move, answer fields omitting unmarked images, captions (array/object), actions (max 6, Enter menu closes with result), and key map (digits as stars, Tab/Shift+Tab + v+letter, Enter per actions/grid, +/=/- kept, Esc leaves prompts first) match design.md and specs. / and S from wave 2 remain. Wave-1/2 regressions none observed.
+
+PROPOSED_REVIEW_ACTION=PASS
+
+### Caller Assessment
+
+- spec-match / sidebar layout letter (P3): ACCEPT_NONBLOCKING. The spec said "the layout's first letter", which cannot hold for spotlight and sidebar. Fix applied to the owning artifact: the main carousel spec now lists `s`, `f`, `b`, `g` and `c` (compare, wave 4). No code change.
+- verification / "P3 visual" (body not received): read as the real-screen check of marks, captions and the action menu, already recorded as deferred to the final integration check. ACCEPT_NONBLOCKING.
+
+CORRECTION: openspec/changes/expand-image-carousel/specs/image-carousel/spec.md layout-letter wording aligned with keys.
+REVIEW_ACTION=PASS
+CONSENSUS_STATUS=APPROVED
