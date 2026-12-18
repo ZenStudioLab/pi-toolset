@@ -175,3 +175,7 @@ WAVE_START /mnt/8CE085C2E085B2CE/Src/Tools/ZenStudioLab/pi-toolset=3b12cae
 - Wave 4; final gate reserved: 4.5.
 - A1: tasks 4.1, 4.2, 4.3 (code), 4.4; owner worker (focus default); files: extensions/image-carousel/*, test/image-carousel/*, README.md Image Carousel section, temp/visual harness (ignored).
 - A2: task 4.3 check; owner Orchestrator (o-design), after A1.
+
+### Supervisor decision (wave 4, A1)
+
+- The worker found that Pi's main-screen renderer deletes Kitty image data (`a=d,d=I,i=ID`) for every id on a redrawn line, so "transmit once, then place with `a=p`" would show nothing after the first pan or swipe. Decision: each zoom or swipe line is one self-contained `a=T` transmission plus placement with the source-rectangle keys, its first header carrying `i=` and `r=` so Pi tracks it; ids stay stable per image; all ids are deleted on close. Rejected: hiding ids from Pi behind a decoy header (risk of stale pictures). design.md and ADR-0011 "transmit once" wording to be amended by the orchestrator after the worker reports the exact Pi code.
