@@ -26,22 +26,30 @@ export function zoomedBlock(tools: LensTools, i: number, path: string, width: nu
 }
 
 /**
- * Two images drawn across the whole area: the first up to the divider (`tenths` of the width), the
- * second from it on. Each is fitted to the area on its own and cut at the divider column, so a
- * pair of different shapes still lines up at the divider.
+ * Two images drawn across the whole area: the first up to the divider, the second from it on.
+ * Each is fitted to the area on its own and cut at the divider column, so a pair of different
+ * shapes still lines up at the divider. The divider sits `tenths` of the way across the columns
+ * the two pictures cover, not the whole area, so 70% shows 70% of a picture narrower than the area.
  */
 export function swipeBlock(tools: LensTools, images: [{ index: number; path: string }, { index: number; path: string }], width: number, height: number, tenths: number): Block {
   const area = textBlock(width, [], height);
-  const divider = dividerColumn(width, tenths);
+  const placed = images.map((image) => {
+    const size = tools.pictures.pixels(image.index);
+    const file = tools.pictures.file(image.index);
+    if (!size || typeof file === "string") return undefined;
+    return { size, file, at: centerInArea(fitCells(size, width, height, getCellDimensions()), width, height) };
+  });
+  const shown = placed.filter((p) => p !== undefined);
+  const start = shown.length ? Math.min(...shown.map((p) => p.at.col)) : 0;
+  const end = shown.length ? Math.max(...shown.map((p) => p.at.col + p.at.columns)) : width;
+  const divider = start + dividerColumn(end - start, tenths);
   const parts = [
-    { ...images[0], role: "left", from: 0, to: divider },
-    { ...images[1], role: "right", from: divider, to: width },
+    { ...images[0], placed: placed[0], role: "left", from: 0, to: divider },
+    { ...images[1], placed: placed[1], role: "right", from: divider, to: width },
   ];
   for (const part of parts) {
-    const size = tools.pictures.pixels(part.index);
-    const file = tools.pictures.file(part.index);
-    if (!size || typeof file === "string") continue;
-    const at = centerInArea(fitCells(size, width, height, getCellDimensions()), width, height);
+    if (!part.placed) continue;
+    const { size, file, at } = part.placed;
     const clip = clipToColumns(at, size, part.from, part.to);
     if (!clip) continue;
     area.placements.push({ row: at.row, col: clip.col, rows: at.rows, sequence: sourcePlacement(file.data, { imageId: tools.ids.idFor(part.role, part.path), rect: clip.rect, columns: clip.columns, rows: at.rows }) });
