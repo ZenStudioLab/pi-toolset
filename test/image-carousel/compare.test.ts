@@ -69,7 +69,7 @@ for (const width of [80, 160]) {
     const { view } = open("compare", [before1, after1], [[before1, after1]]);
     const lines = view.render(width);
     assertFits(lines, width);
-    const names = withoutImages(lines[1]!);
+    const names = withoutImages(lines[2]!);
     assert.ok(names.indexOf("before.png") >= 0 && names.indexOf("before.png") < width / 2);
     assert.ok(names.indexOf("after.png") > width / 2 - 1);
     const shown = headers(lines);
@@ -84,10 +84,10 @@ for (const width of [80, 160]) {
 
 test("compare without pairs shows the selected image and the next, and Right moves both along, wrapping", () => {
   const { view, closed } = open("compare", [before1, after1, tall]);
-  assert.match(withoutImages(view.render(100)[1]!), /before\.png.*after\.png/);
+  assert.match(withoutImages(view.render(100)[2]!), /before\.png.*after\.png/);
   press(view, RIGHT, RIGHT);
   const wrapped = view.render(100);
-  assert.match(withoutImages(wrapped[1]!), /tall\.png.*before\.png/);
+  assert.match(withoutImages(wrapped[2]!), /tall\.png.*before\.png/);
   press(view, ESC);
   assert.deepEqual(closed(), { index: 2, layout: "compare" });
 });
@@ -107,7 +107,7 @@ test("Left and Right step through the agent's pairs, the header counts them, and
   press(view, RIGHT);
   const second = view.render(100);
   assert.match(second[0]!, /tall\.png.*pair 2 \/ 2/);
-  assert.match(withoutImages(second[1]!), /tall\.png.*before\.png/);
+  assert.match(withoutImages(second[2]!), /tall\.png.*before\.png/);
   press(view, RIGHT);
   assert.match(view.render(100)[0]!, /pair 1 \/ 2/);
   press(view, LEFT, ESC);
@@ -259,9 +259,9 @@ test("y copies the selected path through the writer and the help line area confi
   const { view, written } = open("spotlight", [before1, after1]);
   press(view, "y");
   assert.deepEqual(written, [`\x1b]52;c;${Buffer.from(before1).toString("base64")}\x07`]);
-  assert.ok(view.render(100).at(-1)!.includes(`Copied path: ${before1}`));
+  assert.ok(view.render(100)[1]!.includes(`Copied path: ${before1}`));
   press(view, RIGHT);
-  assert.ok(!view.render(100).at(-1)!.includes("Copied path"));
+  assert.ok(!view.render(100)[1]!.includes("Copied path"));
 });
 
 test("on a terminal without Kitty graphics z and w only show a notice, and compare shows file names", () => {
@@ -271,10 +271,10 @@ test("on a terminal without Kitty graphics z and w only show a notice, and compa
     const lines = view.render(100);
     assert.equal(headers(lines).length, 0);
     press(view, "w");
-    assert.match(view.render(100).at(-1)!, /Swipe needs a terminal with the Kitty graphics protocol/);
+    assert.match(view.render(100)[1]!, /Swipe needs a terminal with the Kitty graphics protocol/);
     press(view, "\t");
     press(view, "z");
-    assert.match(view.render(100).at(-1)!, /Zoom needs a terminal with the Kitty graphics protocol/);
+    assert.match(view.render(100)[1]!, /Zoom needs a terminal with the Kitty graphics protocol/);
   } finally {
     setCapabilities({ images: "kitty", trueColor: true, hyperlinks: false });
   }
@@ -282,12 +282,12 @@ test("on a terminal without Kitty graphics z and w only show a notice, and compa
 
 test("the help line lists the keys of the current state", () => {
   const { view } = open("compare", [before1, after1], [[before1, after1]]);
-  assert.match(view.render(200).at(-1)!, /w swipe.*i info.*o open.*y copy/);
+  assert.match(view.render(200)[1]!, /w swipe.*i info.*o open.*y copy/);
   press(view, "w");
-  assert.match(view.render(200).at(-1)!, /move the divider.*w side by side/);
+  assert.match(view.render(200)[1]!, /move the divider.*w side by side/);
   press(view, "w", "\t");
   press(view, "z");
-  assert.match(view.render(200).at(-1)!, /pan.*z next zoom.*leave zoom/);
+  assert.match(view.render(200)[1]!, /pan.*z next zoom.*leave zoom/);
 });
 
 function pickRect(h: Record<string, string>): { x: number; y: number; w: number; h: number } {

@@ -99,8 +99,7 @@ export class Carousel implements Component, Focusable {
     this.lastWidth = width;
     const body = this.bodyRows();
     const view = this.view();
-    const parts: (Block | string[])[] = [[this.header(width)], ...drawLayout(this.layout, view, width, body, this.gridNow(width, body))];
-    parts.push(this.bottom(width));
+    const parts: (Block | string[])[] = [[this.header(width), ...this.underHeader(width)], ...drawLayout(this.layout, view, width, body, this.gridNow(width, body))];
     return parts.flatMap((p) => (Array.isArray(p) ? p : finalize(p)));
   }
 
@@ -117,8 +116,8 @@ export class Carousel implements Component, Focusable {
     return headerLine(this.theme, { path, index, count: paths.length, layout: this.layout, page, section: section?.title, status: this.lens.status(paths, this.layout), ignored, badge: markBadge(marks, path), totals: markTotals(marks.counts()) }, width);
   }
 
-  /** The lines under the images: the info line when on, then a prompt if one is open, else a notice or the help line. */
-  private bottom(width: number): string[] {
+  /** The lines right under the header, never next to Pi's status line: the info line when on, then a prompt if one is open, else a notice or the help line. */
+  private underHeader(width: number): string[] {
     const info = this.showInfo ? [this.theme.fg("dim", truncateToWidth(this.infoText(), width, "…"))] : [];
     if (this.prompt) return [...info, ...this.prompt.lines(width)];
     return [...info, this.notice ? this.theme.fg("warning", truncateToWidth(this.notice, width, "…")) : this.theme.fg("dim", truncateToWidth(this.help(), width, "…"))];
@@ -291,8 +290,8 @@ export class Carousel implements Component, Focusable {
     this.requestRender();
   }
 
-  /** Rows for the images: the screen less the header, the lines under the images and Pi's own footer. */
+  /** Rows for the images: the screen less the header, the lines under it and Pi's own footer. */
   private bodyRows(): number {
-    return Math.max(MIN_TILE_HEIGHT * 2, this.screenRows() - 5 - this.bottom(this.lastWidth).length);
+    return Math.max(MIN_TILE_HEIGHT * 2, this.screenRows() - 5 - this.underHeader(this.lastWidth).length);
   }
 }
