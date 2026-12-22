@@ -79,11 +79,12 @@ export function carouselAnswer(input: AnswerInput): { content: { type: "text"; t
   const hidden = listed - input.shownPaths.length;
   const hiddenNote = hidden ? ` ${hidden} of ${listed} listed images were hidden by the view.` : "";
   const how = result.action ? `chose the action \`${result.action.name}\`, which closed the carousel,` : "closed the carousel";
-  const head = `Showed ${paths.length} images; the user ${how} in the ${result.layout} layout on ${image} (${result.index + 1} of ${paths.length}).${result.paths ? ` The user's own query narrowed the view from ${listed} listed images.` : hiddenNote}`;
+  const who = result.timedOut ? "the carousel closed by itself after 5 minutes (the user did not close it; do not open it again or wait, continue the work)," : `the user ${how}`;
+  const head = `Showed ${paths.length} images; ${who} in the ${result.layout} layout on ${image} (${result.index + 1} of ${paths.length}).${result.paths ? ` The user's own query narrowed the view from ${listed} listed images.` : hiddenNote}`;
   const text = [head, ...answerText(result.marks, result.action, image), `${input.preferencesNotice ? `${input.preferencesNotice}\n` : ""}${appliedViewText(final)}`].join("\n");
   return {
     content: [{ type: "text", text }],
-    details: { paths, hidden: listed - paths.length, lastIndex: result.index, layout: result.layout, view: viewDetails(final), preferencesNotice: input.preferencesNotice, ...answerDetails(result.marks, result.action, image) },
+    details: { paths, hidden: listed - paths.length, lastIndex: result.index, timedOut: result.timedOut ?? false, layout: result.layout, view: viewDetails(final), preferencesNotice: input.preferencesNotice, ...answerDetails(result.marks, result.action, image) },
   };
 }
 

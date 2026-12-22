@@ -54,6 +54,8 @@ export class Carousel implements Component, Focusable {
   private readonly screenRows: () => number;
   private readonly requestRender: () => void;
   private readonly done: (result: CarouselResult) => void;
+  private readonly autoClose?: ReturnType<typeof setTimeout>;
+  private finished = false;
 
   constructor(paths: string[], theme: Theme, screenRows: () => number, requestRender: () => void, done: (result: CarouselResult) => void, options: CarouselOptions = {}) {
     this.shown = new ShownImages(paths, theme, options);
@@ -70,6 +72,7 @@ export class Carousel implements Component, Focusable {
     this.layout = options.layout ?? "spotlight";
     if (this.layout === "compare") this.shown.index = this.lens.pairTo(paths, 0) ?? 0;
     this.gridRequest = { ...options.grid };
+    if (options.autoCloseMs !== undefined) this.autoClose = setTimeout(() => this.finish({ ...this.shown.result(this.layout), timedOut: true }), options.autoCloseMs);
   }
 
   handleInput(data: string): void {
@@ -217,6 +220,9 @@ export class Carousel implements Component, Focusable {
 
   /** Ends the carousel: deletes every Kitty picture it drew, then reports `result`. */
   private finish(result: CarouselResult): void {
+    if (this.finished) return;
+    this.finished = true;
+    clearTimeout(this.autoClose);
     this.lensHost.write?.(this.lens.ids.deleteSequence());
     this.done(result);
   }

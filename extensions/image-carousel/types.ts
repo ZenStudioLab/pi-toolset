@@ -23,6 +23,8 @@ export interface CarouselOptions {
   pairs?: readonly (readonly [string, string])[];
   /** Writes raw text to the terminal: the copy key's clipboard sequence and the commands that delete Kitty pictures go through it. */
   write?: (data: string) => void;
+  /** The carousel closes by itself this long after it opened, so it never holds up the agent; without it, only the user closes it. */
+  autoCloseMs?: number;
 }
 
 export interface CarouselResult {
@@ -37,6 +39,8 @@ export interface CarouselResult {
   marks?: MarkSummary;
   /** The action chosen from the Enter menu, which ended the carousel; `index` is its image. */
   action?: ActionChoice;
+  /** The carousel closed by itself after `autoCloseMs`; the user did not close it. */
+  timedOut?: true;
 }
 
 /** What the user ended on, in the form the tool returns; optional fields are present only when they apply. */

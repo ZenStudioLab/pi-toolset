@@ -16,6 +16,9 @@ const QUERY_HELP =
 
 const MAX_ACTIONS = 6;
 
+/** An interactive carousel closes itself this long after it opened. */
+const AUTO_CLOSE_MS = 5 * 60 * 1000;
+
 const COMPARE_HELP =
   "`layout: \"compare\"` shows two images side by side: pass `pairs` (a list of two-path lists, e.g. [[\"before.png\", \"after.png\"]]; the user steps through them with Left and Right, and `w` swipes a divider across the two), or the selected image and the next one are compared. With only `pairs` (no `images` or `folder`) the carousel holds just the paired images. The user can also zoom (`z`), show file details (`i`), open the file (`o`) and copy its path (`y`).";
 
@@ -37,11 +40,12 @@ export default function imageCarousel(pi: ExtensionAPI): void {
     description:
       "Show the user several images in the terminal, in one of five layouts: `spotlight` (one large image at a time, a dot bar), `filmstrip` (a large image above a row of thumbnails), `sidebar` (a large image beside a column of thumbnails), `grid` (equal tiles, `columns` × `rows` per page; automatic size when omitted) or `compare` (two images side by side). The user moves with the arrow keys and can switch layout with Tab or `v` and a letter. Give `images` (file paths) or a `folder` (its png, jpg, gif and webp files, sorted by name; default: the working directory). " +
       `${QUERY_HELP} ${MARKS_HELP} ${COMPARE_HELP} ${MODE_HELP} ${preferenceSummary(loadPreferences())} ` +
-      "Blocks until the user closes it, then reports the image and layout they ended on, with the view applied (from preferences, from you, from the user's keys).",
+      "Returns when the user closes it, or when it closes by itself 5 minutes after opening, then reports the image and layout they ended on, with the view applied (from preferences, from you, from the user's keys).",
     promptSnippet: "Show several images to the user as a carousel, grid or before/after compare (spotlight, filmstrip, sidebar, grid, compare layouts)",
     promptGuidelines: [
       "Use image_carousel when the user should look through three or more images (a folder of screenshots, design variants, generated results) and compare or pick among them. For one image, or when you need to look at an image yourself, read the file instead.",
       "Choose image_carousel's layout: `grid` to compare many images side by side, `filmstrip` or `sidebar` to inspect one image while keeping the others in view, `spotlight` for large images seen one at a time, `compare` with `pairs` for before/after images. Use the layout and grid size (`columns`, `rows`) the user asks for.",
+      "Never let image_carousel hold up work: use `mode: \"album\"` when the user only needs to see the images, and the interactive carousel only for a choice, after every step that does not need that choice. When it closes by itself, continue with your default and do not open it again.",
     ],
     parameters: Type.Object({
       mode: Type.Optional(Type.Union(MODES.map((m) => Type.Literal(m)), { description: "interactive (default): open the carousel and wait for the user; album: add still thumbnails of up to 12 images, one per row, to the transcript and return at once" })),
@@ -118,6 +122,7 @@ export default function imageCarousel(pi: ExtensionAPI): void {
             captions,
             actions,
             pairs,
+            autoCloseMs: AUTO_CLOSE_MS,
             write: (data) => (tui as { terminal?: { write?: (data: string) => void } }).terminal?.write?.(data),
             rules: { entries, preferences, agent, preferencesFile: loaded.path, folder: params.images?.length ? undefined : folder },
           });
