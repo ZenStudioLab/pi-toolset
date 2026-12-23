@@ -4,7 +4,7 @@ ZenStudioLab's extensions and tools for [Pi](https://github.com/earendil-works/p
 
 ## Extensions
 
-Eleven extensions live here. Six are part of this repository; five are separate repositories pulled in as [git submodules](#getting-the-code), so each can be used and versioned on its own. A sixth submodule, `extensions/pi-claude-bridge`, is a fork of the Claude bridge kept for [Compaction Model](#compaction-model).
+Twelve extensions live here. Seven are part of this repository; five are separate repositories pulled in as [git submodules](#getting-the-code), so each can be used and versioned on its own. A sixth submodule, `extensions/pi-claude-bridge`, is a fork of the Claude bridge kept for [Compaction Model](#compaction-model).
 
 | Extension | What it gives you | How you use it | Where it lives |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ Eleven extensions live here. Six are part of this repository; five are separate 
 | [Session Delete](#session-delete) | Delete a session safely, via the system trash | `/delete-session` | This repo |
 | [Tool Block Borders](#tool-block-borders) | Themed left rail around Bash call and output blocks | Automatic once loaded | This repo |
 | [Compaction Model](#compaction-model) | Compaction summaries written by a model and thinking level you choose, with the chat model unchanged | `~/.pi/agent/compaction-model.json` | This repo |
+| [Command Time Limit](#command-time-limit) | A main session cannot sit on a command for more than 60 seconds; subagents are not limited | Automatic once loaded | This repo |
 | [Speak](#speak) | Hear answers aloud and dictate prompts by push-to-talk | `/speak`, `/talk`, `alt+t` | Submodule: [pi-speak](https://github.com/ZenStudioLab/pi-speak) |
 | [pi-bookmark](#pi-bookmark) | A short, global list of sessions worth resuming | `/pin`, `/unpin`, `/bookmarks`, `ctrl+shift+b` | Submodule: [pi-bookmark](https://github.com/ZenStudioLab/pi-bookmark) |
 | [Subscription Usage](#subscription-usage) | Your subscription quota across providers in one view | Automatic once loaded | Submodule: [pi-subscription-usage](https://github.com/ZenStudioLab/pi-subscription-usage) |
@@ -130,6 +131,12 @@ Source: [extensions/session-delete](extensions/session-delete).
 Pi's built-in `/resume` lists every session you ever started. pi-bookmark keeps a short, global list of the ones you want again. `/pin [note]` bookmarks the current session, `/bookmarks [query]` opens a picker of pinned sessions only, `/unpin` removes the pin, `/pin prune` drops pins whose files are gone, and `ctrl+shift+b` toggles the pin. The model can pin a session only when you ask it to.
 
 A fork of [vaultboy001/pi-bookmark](https://github.com/vaultboy001/pi-bookmark), whose upstream is published on npm as `pi-bookmark`. Guide: [extensions/pi-bookmark](extensions/pi-bookmark/README.md).
+
+#### Command Time Limit
+
+In a main session, refuses a tool call that could hold the session for more than 60 seconds: `bash` without a `timeout` of at most 60, a blocking `bg_wait` or a `ctx_execute` without a `timeoutMs` of at most 60000 (`nonBlocking: true` and `background: true` are allowed), and every `ctx_batch`, which cannot state a limit. The refusal tells the model what to do instead. Subagent sessions are not limited. Calls made from codemode are checked the same way. The same tools reached through an MCP gateway are not checked.
+
+Source: [extensions/command-time-limit](extensions/command-time-limit).
 
 ### Speech
 
